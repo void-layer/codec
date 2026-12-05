@@ -35,7 +35,7 @@ fn empty_value_record_roundtrip() {
 
     let (decoded, consumed) = read_tlv(&buf, 0).unwrap();
     assert_eq!(decoded.tlv_type, 0xFF);
-    assert_eq!(decoded.value, vec![]);
+    assert_eq!(decoded.value, Vec::<u8>::new());
     assert_eq!(consumed, 2);
 }
 
