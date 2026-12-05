@@ -41,10 +41,16 @@ describe('ts-oracle: corpus shape', () => {
     expect(oracle.case_count).toBe(cases.length)
     expect(new Set(cases.map((c) => c.id)).size).toBe(cases.length)
     for (const group of ['v4', 'quantity', 'property']) {
-      expect(cases.some((c) => c.group === group), `group ${group} is empty`).toBe(true)
+      expect(
+        cases.some((c) => c.group === group),
+        `group ${group} is empty`,
+      ).toBe(true)
     }
     for (const label of ['0.07', '19.99', '1.005', '0.1+0.2']) {
-      expect(cases.some((c) => c.id === `quantity-${label}`), `missing quantity-${label}`).toBe(true)
+      expect(
+        cases.some((c) => c.id === `quantity-${label}`),
+        `missing quantity-${label}`,
+      ).toBe(true)
     }
   })
 

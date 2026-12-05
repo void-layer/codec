@@ -209,21 +209,24 @@ export async function runWrite(committedPath: string = OUT_PATH): Promise<void> 
   const content_hash = computeContentHash(vectors)
   fs.mkdirSync(path.dirname(committedPath), { recursive: true })
   if (!fs.existsSync(committedPath)) {
-    fs.writeFileSync(committedPath, JSON.stringify({ ...header, content_hash, vectors }, null, 2) + '\n')
+    fs.writeFileSync(
+      committedPath,
+      JSON.stringify({ ...header, content_hash, vectors }, null, 2) + '\n',
+    )
   } else if (missing.length > 0) {
     // Splice into the raw text so existing entries stay byte-for-byte untouched.
     const raw = fs.readFileSync(committedPath, 'utf-8')
     const tail = '\n  ]\n}\n'
     if (!raw.endsWith(tail)) throw new Error('[freeze-gate] unexpected v4-codec.json layout')
-    const added = missing
-      .map((v) => JSON.stringify(v, null, 2).replace(/^/gm, '    '))
-      .join(',\n')
+    const added = missing.map((v) => JSON.stringify(v, null, 2).replace(/^/gm, '    ')).join(',\n')
     const stamped = raw
       .slice(0, -tail.length)
       .replace(/("content_hash": ")[0-9a-f]{64}(")/, `$1${content_hash}$2`)
     fs.writeFileSync(committedPath, `${stamped},\n${added}${tail}`)
   }
-  console.log(`[freeze-gate] appended ${missing.length} vectors (total ${vectors.length}) → ${committedPath}`)
+  console.log(
+    `[freeze-gate] appended ${missing.length} vectors (total ${vectors.length}) → ${committedPath}`,
+  )
   console.log(`[freeze-gate] content_hash: ${content_hash}`)
 }
 

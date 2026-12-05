@@ -98,11 +98,7 @@ const nonMalformed = vectors.vectors.filter(isNonMalformed)
 // ---------------------------------------------------------------------------
 
 type Category =
-  | 'roundtrip'
-  | 'malformed:canonical'
-  | 'malformed:wire'
-  | 'malformed:encode-input'
-  | 'decode-only'
+  'roundtrip' | 'malformed:canonical' | 'malformed:wire' | 'malformed:encode-input' | 'decode-only'
 
 function categorize(v: AnyVector): Category | null {
   const diagnostic = (v as { diagnostic?: unknown }).diagnostic
@@ -131,7 +127,13 @@ describe('golden-vector classification', () => {
 
   it('no test category is empty', () => {
     const seen = new Set(vectors.vectors.map(categorize))
-    for (const c of ['roundtrip', 'malformed:canonical', 'malformed:wire', 'malformed:encode-input', 'decode-only']) {
+    for (const c of [
+      'roundtrip',
+      'malformed:canonical',
+      'malformed:wire',
+      'malformed:encode-input',
+      'decode-only',
+    ]) {
       expect(seen.has(c as Category), `category ${c} matched no vector`).toBe(true)
     }
   })
@@ -322,7 +324,12 @@ describe('golden-vector parity: malformed encode-input', () => {
 
 describe('golden-vector parity: decode-only', () => {
   const decodeOnly = vectors.vectors.filter((v) => categorize(v) === 'decode-only') as Array<
-    AnyVector & { canonical_hex: string; wire_hex: string; decoded: Invoice | null; expected_error?: string }
+    AnyVector & {
+      canonical_hex: string
+      wire_hex: string
+      decoded: Invoice | null
+      expected_error?: string
+    }
   >
 
   for (const v of decodeOnly) {

@@ -67,7 +67,22 @@ const hex = (bytes: number[]): string => bytes.map((b) => b.toString(16).padStar
 const randomHex = (n: number): string => hex(Array.from({ length: n }, () => int(0, 255)))
 
 const CHAINS = [1, 8453, 42161, 10, 137] as const
-const CURRENCIES = ['USDC', 'USDT', 'DAI', 'ETH', 'WETH', 'MATIC', 'POL', 'WBTC', 'USDC.e', 'EURC', 'USDT0', 'EUR', 'XYZ', 'ABCDEFGH']
+const CURRENCIES = [
+  'USDC',
+  'USDT',
+  'DAI',
+  'ETH',
+  'WETH',
+  'MATIC',
+  'POL',
+  'WBTC',
+  'USDC.e',
+  'EURC',
+  'USDT0',
+  'EUR',
+  'XYZ',
+  'ABCDEFGH',
+]
 const KNOWN_TOKENS: Record<number, string[]> = {
   1: ['0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', '0x6b175474e89094c44da98b954eedeac495271d0f'],
   42161: ['0xaf88d065e77c8cc2239327c5edb3a432268e5831'],
@@ -76,8 +91,26 @@ const KNOWN_TOKENS: Record<number, string[]> = {
   8453: ['0x833589fcd6edb6e08f4c7c32d4f71b54bda02913'],
 }
 const WORDS = [
-  'Software', 'consulting', 'development', 'Invoice', 'Payment', 'services', 'design', 'audit',
-  'Алиса', 'Разработка', '软件开发', '咨询服务', 'خدمات', 'emoji 🚀', 'Zoë', 'naïve', 'a/b', '#42', '&', '"quoted"',
+  'Software',
+  'consulting',
+  'development',
+  'Invoice',
+  'Payment',
+  'services',
+  'design',
+  'audit',
+  'Алиса',
+  'Разработка',
+  '软件开发',
+  '咨询服务',
+  'خدمات',
+  'emoji 🚀',
+  'Zoë',
+  'naïve',
+  'a/b',
+  '#42',
+  '&',
+  '"quoted"',
 ]
 const MAIL = ['@gmail.com', '@yahoo.com', '@outlook.com', '@hotmail.com', '@example.org', '.com']
 
@@ -205,10 +238,22 @@ function quantityInvoices(): Array<[string, Json]> {
 
 function v4Invoices(): Array<[string, Json]> {
   const v4 = JSON.parse(fs.readFileSync(V4_PATH, 'utf-8')) as {
-    vectors: Array<{ name: string; decoded?: Json | null; diagnostic?: string; roundtrip?: boolean; canonical_hex?: string }>
+    vectors: Array<{
+      name: string
+      decoded?: Json | null
+      diagnostic?: string
+      roundtrip?: boolean
+      canonical_hex?: string
+    }>
   }
   return v4.vectors
-    .filter((v) => v.decoded && v.canonical_hex && !v.diagnostic?.startsWith('malformed') && v.roundtrip !== false)
+    .filter(
+      (v) =>
+        v.decoded &&
+        v.canonical_hex &&
+        !v.diagnostic?.startsWith('malformed') &&
+        v.roundtrip !== false,
+    )
     .map((v) => ['v4-' + v.name, v.decoded!])
 }
 
@@ -242,7 +287,11 @@ function toAppInvoice(d: Json): never {
       physicalAddress: client['physical_address'],
       taxId: client['tax_id'],
     },
-    items: items.map((i) => ({ description: i['description'], quantity: i['quantity'], rate: i['rate'] })),
+    items: items.map((i) => ({
+      description: i['description'],
+      quantity: i['quantity'],
+      rate: i['rate'],
+    })),
     notes: d['notes'],
     tax: d['tax'],
     discount: d['discount'],
@@ -272,54 +321,66 @@ function expectedDecoded(invoice: Json): Json {
 const toHex = (b: Uint8Array): string => Buffer.from(b).toString('hex')
 const fromHex = (h: string): Uint8Array => new Uint8Array(Buffer.from(h, 'hex'))
 
-test(
-  'generate vectors/ts-oracle.json from the deployed vl/app codec',
-  async () => {
-    const ref = process.env['VOIDPAY_REF']
-    const commit = process.env['VOIDPAY_COMMIT']
-    if (!ref || !commit) throw new Error('VOIDPAY_REF and VOIDPAY_COMMIT must name the vl/app release being captured')
+test('generate vectors/ts-oracle.json from the deployed vl/app codec', async () => {
+  const ref = process.env['VOIDPAY_REF']
+  const commit = process.env['VOIDPAY_COMMIT']
+  if (!ref || !commit)
+    throw new Error('VOIDPAY_REF and VOIDPAY_COMMIT must name the vl/app release being captured')
 
-    const inputs: Array<[string, OracleCase['group'], Json]> = [
-      ...v4Invoices().map(([id, inv]) => [id, 'v4', inv] as [string, 'v4', Json]),
-      ...quantityInvoices().map(([id, inv]) => [id, 'quantity', inv] as [string, 'quantity', Json]),
-      ...Array.from({ length: PROPERTY_CASES }, (_, i) => [
-        'property-' + String(i).padStart(4, '0'),
-        'property',
-        randomInvoice(i),
-      ] as [string, 'property', Json]),
-    ]
+  const inputs: Array<[string, OracleCase['group'], Json]> = [
+    ...v4Invoices().map(([id, inv]) => [id, 'v4', inv] as [string, 'v4', Json]),
+    ...quantityInvoices().map(([id, inv]) => [id, 'quantity', inv] as [string, 'quantity', Json]),
+    ...Array.from(
+      { length: PROPERTY_CASES },
+      (_, i) =>
+        ['property-' + String(i).padStart(4, '0'), 'property', randomInvoice(i)] as [
+          string,
+          'property',
+          Json,
+        ],
+    ),
+  ]
 
-    const cases: OracleCase[] = []
-    const rejected: string[] = []
-    for (const [id, group, invoice] of inputs) {
-      try {
-        const wire = decodeBase64url(await encodeInvoice(toAppInvoice(invoice), fromHex(invoice['salt'] as string)))
-        const canonical = await decompressPayload(wire)
-        cases.push({ id, group, invoice, decoded: expectedDecoded(invoice), canonical_hex: toHex(canonical), wire_hex: toHex(wire) })
-      } catch (err) {
-        rejected.push(id + ': ' + (err instanceof Error ? err.message : String(err)))
-      }
+  const cases: OracleCase[] = []
+  const rejected: string[] = []
+  for (const [id, group, invoice] of inputs) {
+    try {
+      const wire = decodeBase64url(
+        await encodeInvoice(toAppInvoice(invoice), fromHex(invoice['salt'] as string)),
+      )
+      const canonical = await decompressPayload(wire)
+      cases.push({
+        id,
+        group,
+        invoice,
+        decoded: expectedDecoded(invoice),
+        canonical_hex: toHex(canonical),
+        wire_hex: toHex(wire),
+      })
+    } catch (err) {
+      rejected.push(id + ': ' + (err instanceof Error ? err.message : String(err)))
     }
-    if (rejected.length > 0) {
-      throw new Error('vl/app encoder rejected generated inputs (fix the generator):\n' + rejected.join('\n'))
-    }
+  }
+  if (rejected.length > 0) {
+    throw new Error(
+      'vl/app encoder rejected generated inputs (fix the generator):\n' + rejected.join('\n'),
+    )
+  }
 
-    const ids = new Set(cases.map((c) => c.id))
-    if (ids.size !== cases.length) throw new Error('duplicate oracle case ids')
+  const ids = new Set(cases.map((c) => c.id))
+  if (ids.size !== cases.length) throw new Error('duplicate oracle case ids')
 
-    const body = JSON.stringify(cases)
-    const out = {
-      schema_version: 1,
-      frozen: true,
-      source: { repo: 'ignromanov/voidpay', ref, commit },
-      generator: 'packages/codec/scripts/generate-ts-oracle.test.ts',
-      prng_seed: PRNG_SEED,
-      case_count: cases.length,
-      content_hash: crypto.createHash('sha256').update(body).digest('hex'),
-      cases,
-    }
-    fs.writeFileSync(OUT_PATH, JSON.stringify(out, null, 2) + '\n')
-    console.log('[ts-oracle] wrote ' + cases.length + ' cases -> ' + OUT_PATH)
-  },
-  300_000,
-)
+  const body = JSON.stringify(cases)
+  const out = {
+    schema_version: 1,
+    frozen: true,
+    source: { repo: 'ignromanov/voidpay', ref, commit },
+    generator: 'packages/codec/scripts/generate-ts-oracle.test.ts',
+    prng_seed: PRNG_SEED,
+    case_count: cases.length,
+    content_hash: crypto.createHash('sha256').update(body).digest('hex'),
+    cases,
+  }
+  fs.writeFileSync(OUT_PATH, JSON.stringify(out, null, 2) + '\n')
+  console.log('[ts-oracle] wrote ' + cases.length + ' cases -> ' + OUT_PATH)
+}, 300_000)
