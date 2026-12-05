@@ -81,7 +81,7 @@ assert that `encodeInvoiceCanonical` throws the named error variant.
 
 ## Starter Set (v4-codec.json, schema_version=1)
 
-36 vectors: 23 round-trip, 9 malformed, 4 decode-only forward-compat fixtures
+37 vectors: 23 round-trip, 10 malformed, 4 decode-only forward-compat fixtures
 (`decode_*`, `roundtrip: false`). The table below lists the original 27; the demo
 invoices and `decode_*` fixtures were appended after it. Last extended 2026-05-22 with
 5 unicode coverage vectors and 4 malformed vectors anchoring the v1 decoder strictness
@@ -90,8 +90,11 @@ invariants (Tranche B hardening — see
 
 `malformed-non-canonical-varint` and `malformed-unknown-content-tag` do not fail for
 the reason in their `expected_error`; `tests/parity.test.ts` asserts the error actually
-produced (`STALE_MALFORMED`). The duplicate `malformed-unknown-content-tag` entry was
-removed.
+produced (`STALE_MALFORMED`). The JSON holds 38 entries: `malformed-unknown-content-tag`
+appears twice (frozen duplicate, allowlisted) and is counted once above.
+`malformed-unknown-even-content-tag` (appended last) is the same payload with an EVEN
+unknown tag 254 (`fe 01`, experimental range 128-255, never allocated), expected
+`UnknownExtension`.
 
 | # | Name | Category | wire compressed |
 |---|------|----------|----------------|

@@ -3,7 +3,7 @@
   "frozen": true,
   "captured_from_vl_app_sha": "c658fff",
   "frozen_at": "2026-05-30",
-  "content_hash": "e9ef86e93a25acda2c19b3f8ed81d650c0abd6344907968aae68c00f9fa59691",
+  "content_hash": "1b410dbe0391efe0f83a4dad4d24a731fe9092563933d355fdc4a6a261b5a3ce",
   "generated_by": "@void-layer/codec v0.1.0",
   "vectors": [
     {
@@ -1023,8 +1023,8 @@
     },
     {
       "name": "malformed-unknown-even-content-tag",
-      "canonical_hex": "56010e0202000104046553f100060380a3050801060a14d8da6bf26964af9d7eed9e03e53415d37aa960450c0200010e10010a436f6e73756c74696e67000101061005416c6963651203426f621410deadbeefdeadbeefdeadbeefdeadbeef1607494e562d303031180201061f20e7620cf63c7f087f05bd266fba981b1e79c3697a22fcaf710f6c2b69db868be52802dead",
-      "diagnostic": "malformed:canonical — TLV tag 40 (0x28) is EVEN and outside the v1 KNOWN_TAGS set (mandatory unknown). Decoder must reject with UnknownExtension before checksum validation.",
+      "canonical_hex": "56010e0202000104046553f100060380a3050801060a14d8da6bf26964af9d7eed9e03e53415d37aa960450c0200010e10010a436f6e73756c74696e67000101061005416c6963651203426f621410deadbeefdeadbeefdeadbeefdeadbeef1607494e562d303031180201061f20e7620cf63c7f087f05bd266fba981b1e79c3697a22fcaf710f6c2b69db868be5fe0102dead",
+      "diagnostic": "malformed:canonical — TLV tag 254 (0xFE) is EVEN, in the never-allocated experimental range 128-255 and outside the v1 KNOWN_TAGS set (mandatory unknown). Decoder must reject with UnknownExtension before checksum validation.",
       "expected_error": "UnknownExtension"
     }
   ]
