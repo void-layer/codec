@@ -15,6 +15,10 @@
 | Proof run date | 2026-05-30 |
 | Related decision | `2026-05-29-codec-d1-frozen-vectors-oracle` |
 
+> Scope: this record covers `v4-codec.json` only. Rust-vs-TS byte identity beyond
+> these vectors (fractional quantities, random invoices) is covered by the separate
+> frozen `ts-oracle.json`; see `README.md` in this directory.
+
 ## Decode-only fixtures
 
 The 2 `decode_unknown_odd_tag_*` vectors (`roundtrip: false`) are **decode-only
