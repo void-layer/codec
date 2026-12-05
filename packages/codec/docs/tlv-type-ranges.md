@@ -6,7 +6,7 @@
 
 ## Decisions behind the registry
 
-- **Tag width is one byte (u8).** The namespace is 0-255. Any scheme that needs larger tag numbers (for example a vendor range at 1000+) cannot be expressed in schema v1 and would need a new schema version.
+- **Tag width is one byte (u8).** The namespace is 0-255. Any scheme that needs larger tag numbers (for example a vendor range at 1000+) cannot be expressed in schema v1 and would need a new schema version. The v2 tag-space design is an open question.
 - **Odd/even parity** follows the BOLT-12 rule "it's OK to be odd": even tags are mandatory, odd tags are optional (see below).
 - **Strictly ascending order.** Tags must appear in strictly ascending order on the wire. A duplicate or out-of-order tag is rejected with `InvalidData` (`"duplicate TLV tag"` / `"non-monotone TLV stream"`).
 
@@ -16,7 +16,7 @@
 |-------|--------------|-----------|-----------|
 | 0 | Forbidden (collides with magic / structural use) | none | reserved |
 | 1-127 | Spec-allocated fields | `@void-layer/codec` maintainers via a PR to the void-layer/codec repo | LOCKED at allocation |
-| 128-255 | Experimental / vendor / third-party extensions | adopter; no central registry | not stable |
+| 128-255 | Experimental / vendor / third-party extensions (253 is reserved, see below) | adopter; no central registry | not stable |
 
 ## Odd/Even Parity Rule
 
@@ -85,7 +85,15 @@ That is 26 tags, matching `KNOWN_TAGS`.
 
 Free: 23, 25, 26, 28, 30, 32, 34, 36, 38, 40-127.
 
-Held back: 27, 29, 33 and 39 are marked "reserved" in the deployed TypeScript codec (`TlvType` in the voidpay app: `MEMO`, `TTL`, `SIGNATURE`, `RECURRING`). This crate never emits them, but do not allocate them for a different meaning until that reservation is resolved. The same TypeScript enum also uses 253 (`COMPRESSED_TEXT`) in the experimental range.
+Any tag defined by the deployed TypeScript codec (`TlvType` in the voidpay app) is reserved forever in v1 and must never be reassigned, whether or not this crate emits it (perpetual-URL invariant; CTO ruling 2026-12-05). These are not free:
+
+| Tag | Parity | Deployed name | Status |
+|-----|--------|---------------|--------|
+| 27 | odd | `MEMO` | reserved (deployed v1 oracle), never reassign |
+| 29 | odd | `TTL` | reserved (deployed v1 oracle), never reassign |
+| 33 | odd | `SIGNATURE` | reserved (deployed v1 oracle), never reassign |
+| 39 | odd | `RECURRING` | reserved (deployed v1 oracle), never reassign |
+| 253 | odd | `COMPRESSED_TEXT` | legacy, emitted by deployed links; decoding tracked in review card P1-4. Not free |
 
 ## Cross-references
 
