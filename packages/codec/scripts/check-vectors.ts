@@ -79,6 +79,13 @@ export async function runFreezeCheck(committedPath: string = OUT_PATH): Promise<
   const derivedByName = new Map(derived.map((v) => [v.name, v]))
   const committedByName = new Map(committedVectors.map((v) => [v.name, v]))
 
+  // A Map keyed by name silently hides duplicates; report them explicitly.
+  for (const name of new Set(committedVectors.map((v) => v.name))) {
+    if (committedVectors.filter((v) => v.name === name).length > 1) {
+      mismatches.push(`DUPLICATE_NAME: vector=${name}`)
+    }
+  }
+
   // Check every derived vector against committed
   for (const [name, derivedV] of derivedByName) {
     const committedV = committedByName.get(name)
