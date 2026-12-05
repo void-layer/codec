@@ -1,11 +1,10 @@
-// T2 — WASM panic guard: non-ASCII bytes in hex strings must return Err, never panic.
+// WASM panic guard: non-ASCII bytes in hex strings must return Err, never panic.
 // error.rs contract: "never panic on user input".
 // &str slicing at non-char-boundary panics in Rust; WASM = unrecoverable abort.
 
 use void_layer_codec::CodecError;
 
-// We call internal functions via a minimal invoice encode path.
-// The easiest public surface is encode_invoice_canonical with a crafted token_address / salt.
+// Exercised through the public encode_invoice_canonical with a crafted token_address / salt.
 
 use void_layer_codec::{
     Invoice, InvoiceClient, InvoiceFrom, InvoiceItem, encode_invoice_canonical,
