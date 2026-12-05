@@ -39,8 +39,8 @@ The whole codec is ~3,750 LOC of Rust + a tiny ~115 LOC TS shim. Small. The
 flowchart LR
     subgraph host["JS host (Node / browser)"]
         invJS["Invoice object<br/>(JS / TS)"]
-        wireEnc["encodeInvoiceWire<br/>src/index.ts"]
-        wireDec["decodeInvoiceWire<br/>src/index.ts"]
+        wireEnc["encodeInvoiceWire<br/>index.ts → wire.ts"]
+        wireDec["decodeInvoiceWire<br/>index.ts → wire.ts"]
         brotli["brotli-wasm<br/>(peerDep)"]
         url["URL #fragment<br/>(base64url)"]
     end
@@ -108,7 +108,7 @@ flowchart LR
 **The five things this diagram is telling you:**
 
 1. **Three languages, three contracts.** Pure Rust (testable in `cargo test`) →
-   thin WASM glue (`wasm.rs`, ~62 LOC) → JS shim (`src/index.ts`, ~115 LOC).
+   thin WASM glue (`wasm.rs`) → JS shim (`src/index.ts` entry, wire logic in `src/wire.ts`).
    `brotli-wasm` is *not* in Rust — it is a JS peerDep, kept above the WASM
    boundary on purpose (see §10).
 2. **The canonical functions are sync.** `encode_invoice_canonical` and
@@ -154,9 +154,9 @@ flowchart LR
 
 **Where it lives:**
 
-- [`packages/codec/src/index.ts`](../packages/codec/src/index.ts) — `encodeInvoiceWire` (L65–80), `decodeInvoiceWire` (L89–114)
-- `COMPRESSED_FLAG = 0x80` mirrored in [`encode/tags.rs:41`](../packages/codec/src/encode/tags.rs#L41) and `index.ts:30`
-- `MAX_DECOMPRESSED_BYTES = 262144` in [`index.ts:41`](../packages/codec/src/index.ts#L41) — decompression-bomb cap
+- [`packages/codec/src/wire.ts`](../packages/codec/src/wire.ts) — `encodeWire` and `decodeWire` (called by `encodeInvoiceWire` / `decodeInvoiceWire` in [`index.ts`](../packages/codec/src/index.ts))
+- `COMPRESSED_FLAG = 0x80` mirrored in `COMPRESSED_FLAG` in [`encode/tags.rs`](../packages/codec/src/encode/tags.rs) and in `wire.ts`
+- `MAX_DECOMPRESSED_BYTES = 262144` in [`wire.ts`](../packages/codec/src/wire.ts) — decompression-bomb cap, enforced by `decompressBounded`
 
 **Why this layer is JS, not Rust:** Phase 2 replan (B-v, 2026-05-20) pulled
 Brotli out of the WASM blob because `brotli-wasm` doubled the gzipped size and
@@ -164,7 +164,7 @@ the codec was hugging the 80 KB cap. Brotli lives in JS, called as a peerDep.
 The Rust side never sees compressed bytes — that is *why* `decode_invoice_canonical`
 explicitly rejects payloads with `COMPRESSED_FLAG` set ([`decode/mod.rs:124-131`](../packages/codec/src/decode/mod.rs#L124-L131)).
 
-**The fallback rule** ([`index.ts:73`](../packages/codec/src/index.ts#L73)): if
+**The fallback rule** (`encodeWire` in [`wire.ts`](../packages/codec/src/wire.ts)): if
 `compressed.length >= body.length`, ship the canonical bytes uncompressed.
 Small payloads do not benefit from Brotli; trying to compress them just
 spends entropy on the header. The wire format encodes this choice in the
@@ -481,7 +481,7 @@ key iteration, so output is deterministic (D-B4)."
 sequenceDiagram
     autonumber
     participant Caller as JS host
-    participant Wire as index.ts<br/>encodeInvoiceWire
+    participant Wire as index.ts → wire.ts<br/>encodeInvoiceWire
     participant WBind as wasm.rs<br/>encode_invoice_canonical_js
     participant Enc as encode/mod.rs<br/>encode_invoice_canonical
     participant Field as encode/fields.rs<br/>pack_items
@@ -547,8 +547,8 @@ sequenceDiagram
 | 22 | `MAX_TLV_COUNT = 64` not exceeded | `encode/mod.rs:197-203` |
 | 22 | every value ≤ `MAX_VALUE_SIZE = 4096` | `encode/mod.rs:204-212` |
 | 23 | output starts `0x56 0x01` followed by COUNT | `encode/mod.rs:216-219` |
-| 24 | Brotli quality always 11 | `index.ts:71` |
-| 25 | fallback to canonical when Brotli would expand | `index.ts:73` |
+| 24 | Brotli quality always 11 | `wire.ts` (`encodeWire`) |
+| 25 | fallback to canonical when Brotli would expand | `wire.ts` (`encodeWire`) |
 
 **Things to notice:**
 
@@ -574,7 +574,7 @@ sequenceDiagram
 sequenceDiagram
     autonumber
     participant Caller as JS host
-    participant Wire as index.ts<br/>decodeInvoiceWire
+    participant Wire as index.ts → wire.ts<br/>decodeInvoiceWire
     participant Brotli as brotli-wasm
     participant WBind as wasm.rs<br/>decode_invoice_canonical_js
     participant Dec as decode/mod.rs<br/>decode_invoice_canonical
@@ -689,8 +689,8 @@ this class of input impossible.
 | [`wasm.rs:32`](../packages/codec/src/wasm.rs#L32) | `encode_invoice_canonical_js` | JS-facing `encodeInvoiceCanonical` | `index.ts` |
 | [`wasm.rs:42`](../packages/codec/src/wasm.rs#L42) | `decode_invoice_canonical_js` | JS-facing `decodeInvoiceCanonical` | `index.ts` |
 | [`wasm.rs:56`](../packages/codec/src/wasm.rs#L56) | `receipt_hash_js` | JS-facing `receiptHash` | `index.ts` |
-| `index.ts:65` | `encodeInvoiceWire` | async wrapper: canonical → Brotli → wire | npm consumers |
-| `index.ts:89` | `decodeInvoiceWire` | async wrapper: wire → Brotli → canonical | npm consumers |
+| `index.ts` → `wire.ts` `encodeWire` | `encodeInvoiceWire` | async wrapper: canonical → Brotli → wire | npm consumers |
+| `index.ts` → `wire.ts` `decodeWire` | `decodeInvoiceWire` | async wrapper: wire → Brotli → canonical | npm consumers |
 
 ### 5.2 Encode side
 
@@ -860,7 +860,7 @@ enforcement (test).**
 
 - **`MAX_DECOMPRESSED_BYTES = 262144` (256 KB).** Decompression-bomb cap. ·
   A 1 KB Brotli payload can expand to hundreds of MB and OOM the client. · 
-  `index.ts:41` + check at `:101-106`. Equal to `MAX_TLV_COUNT * MAX_VALUE_SIZE`
+  `MAX_DECOMPRESSED_BYTES` and `decompressBounded` in `wire.ts`. Equal to `MAX_TLV_COUNT * MAX_VALUE_SIZE`
   so any valid canonical payload fits.
 
 - **`apply_dict` rejects reserved bytes in input.** A user typing a literal
@@ -900,7 +900,7 @@ A jump-index for typical maintenance / debugging questions.
 | Add a new optional TLV (Phase 3+, v2-additive) | Pick a free odd tag from the unallocated list in `packages/codec/docs/tlv-type-ranges.md` (not just the next number: 39 is held back). Update `KNOWN_TAGS` ([`encode/tags.rs:49`](../packages/codec/src/encode/tags.rs#L49)) + `ALL_EMITTED_TAGS` (`:87`). Add encode logic in [`encode/mod.rs:134-191`](../packages/codec/src/encode/mod.rs#L134-L191) optional block + decode logic in [`decode/mod.rs:269-281`](../packages/codec/src/decode/mod.rs#L269-L281) via `read_optional`. Bump schema version. | `contributing-tlv-registry.md`; §6 (even/odd rule) |
 | Change a limit | [`limits.rs`](../packages/codec/src/limits.rs) — single source. Both sides import from here, so changing one constant updates both. CHECK: that the new value doesn't violate downstream expectations (e.g. `MAX_TLV_COUNT > 64` would overflow the `u8` COUNT byte). | §2.2 (COUNT byte) |
 | Add a new error variant | [`error.rs:11`](../packages/codec/src/error.rs#L11) — append a new `#[derive(Error)]` variant. WARNING: the `#[error("...")]` display strings are a **semver-locked public contract** (parity tests match on substrings). | `REGISTRY.md` Breaking-change policy |
-| Update Brotli config | [`index.ts:71`](../packages/codec/src/index.ts#L71) — `quality: 11`. Changing it is breaking for anyone relying on byte-exact wire output (mitigated by `roundtrip` only requiring canonical bytes match). The codec already declines compression when it would expand (`:73`). | §2.1 |
+| Update Brotli config | `encodeWire` in [`wire.ts`](../packages/codec/src/wire.ts) — `quality: 11`. Changing it is breaking for anyone relying on byte-exact wire output (mitigated by `roundtrip` only requiring canonical bytes match). The codec already declines compression when it would expand (same function). | §2.1 |
 | Audit decoder strictness | `decode/mod.rs` top→bottom (314 lines). Then `decode/tests.rs` (519 lines of adversarial cases). Then the `malformed-*` golden vectors in `vectors/v4-codec.json`. | §4 |
 | Understand TS↔Rust parity | The vector pipeline: `cargo test` validates Rust against `vectors/v4-codec.json`; `pnpm test` validates the JS shim against the same file. CI gate `vector-parity` runs both. | `.github/workflows/ci.yml` |
 | Hot-path optimize | The encode path is allocation-heavy by design (every `String` copies). The likely wins live in `apply_dict` (currently does `text.replace` per pattern = N passes) and `pack_items` (per-item `Vec` allocation). DO NOT touch `BTreeMap` ordering. | §2.5 dict; §2.3 TLV |
@@ -948,10 +948,10 @@ some of them — flagging in case any are worth a follow-up issue.
 > downstream consumers.
 
 > [!info]
-> **`MAX_DECOMPRESSED_BYTES = 262144` lives in `index.ts` only.** The Rust
+> **`MAX_DECOMPRESSED_BYTES = 262144` lives in `wire.ts` only.** The Rust
 > side does not enforce it because it never sees compressed bytes. If a third
 > party writes their own JS shim (e.g. wrapping the WASM bindings from
-> Python), they need to re-implement this guard. The comment at `index.ts:36-40`
+> Python), they need to re-implement this guard. The comment above the constant in `wire.ts`
 > states this clearly; worth surfacing in `SECURITY.md` cross-reference.
 
 > [!info]

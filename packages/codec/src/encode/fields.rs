@@ -38,7 +38,7 @@ pub(super) fn pack_items(items: &[crate::invoice::InvoiceItem]) -> Result<Vec<u8
 }
 
 /// Compute domain separator: keccak256("VOIDPAY_INVOICE_V1" || serialized TLV records except type 31).
-/// Mirrors computeDomainSeparator from security.ts. Delegates to crate::canonical — single source of truth.
+/// Mirrors computeDomainSeparator of the deployed TypeScript codec. Delegates to crate::canonical — single source of truth.
 pub(super) fn compute_domain_separator(records: &BTreeMap<u8, Vec<u8>>) -> Vec<u8> {
     crate::canonical::compute_domain_separator(records).to_vec()
 }

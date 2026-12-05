@@ -1,7 +1,7 @@
 //! @void-layer/codec — canonical Invoice codec.
 //!
 //! TLV wire format + keccak256 content hash. Brotli compression lives
-//! in the JS shim layer (`src/index.ts`) over the `brotli-wasm` peerDep
+//! in the JS shim layer (`src/wire.ts`, loaded by `src/index.ts` and `src/index.node.ts`) over the `brotli-wasm` peerDep
 //! per B-v replan (2026-05-20).
 //!
 //! # Public API (B-v — canonical only in Rust)

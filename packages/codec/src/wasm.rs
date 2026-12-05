@@ -6,7 +6,7 @@
 //!   - `receiptHash`            — keccak256 of canonical bytes (ERC-3009 nonce)
 //!
 //! Wire encoding (Brotli + COMPRESSED_FLAG) lives in the JS shim
-//! (`src/index.ts`) which wraps these and calls `brotli-wasm` as peerDep.
+//! (`src/wire.ts`, loaded by `src/index.ts` and `src/index.node.ts`) which wraps these and calls `brotli-wasm` as peerDep.
 
 use serde::Serialize;
 use serde_wasm_bindgen::Serializer;

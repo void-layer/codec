@@ -201,7 +201,7 @@ open a PR, reference the Kai decision that approves the correction, and include 
 ## Regenerating
 
 The generator is `scripts/generate-vectors.ts`. It imports from `pkg-node/`
-(nodejs-target WASM build) and mirrors the `src/index.ts` shim wire logic.
+(nodejs-target WASM build) and mirrors the `src/wire.ts` shim wire logic.
 
 ```bash
 # From packages/codec root:

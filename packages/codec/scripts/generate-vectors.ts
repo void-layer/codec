@@ -9,7 +9,7 @@
  *
  * Imports canonical encode/decode from the nodejs-target pkg-node/ (synchronous
  * CJS-style — no Vite plugin required). Wire encode/decode mirrors the JS shim
- * in src/index.ts using the same brotli-wasm peerDep.
+ * in src/wire.ts using the same brotli-wasm peerDep.
  *
  * C4 amendment: wire_hex == canonical_hex when Brotli would expand the payload
  * (small invoices). Each non-malformed vector carries both hex fields regardless.

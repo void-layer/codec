@@ -1,5 +1,5 @@
 /**
- * Wire encode/decode — mirrors src/index.ts logic exactly.
+ * Wire encode/decode — mirrors src/wire.ts logic exactly.
  * Brotli-compresses the canonical payload body when compression saves bytes.
  */
 
@@ -25,7 +25,7 @@ export async function wireEncode(invoice: unknown): Promise<Uint8Array> {
   return result
 }
 
-// Defense-in-depth: same cap as src/index.ts — prevents a bomb vector in the
+// Defense-in-depth: same cap as src/wire.ts — prevents a bomb vector in the
 // parity corpus from OOM-ing CI. Dev-only script, not published.
 const MAX_DECOMPRESSED_BYTES = 262144
 const CHUNK = MAX_DECOMPRESSED_BYTES
