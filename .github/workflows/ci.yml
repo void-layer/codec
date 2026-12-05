@@ -29,6 +29,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm -r build
       - run: pnpm -r lint
+      - name: Prettier format check
+        run: pnpm format:check
       - run: pnpm -r test
       - run: cargo build --release --locked
         working-directory: packages/codec
