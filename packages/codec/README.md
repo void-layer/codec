@@ -104,6 +104,33 @@ The 280-character notes limit is **not** enforced by the codec — it is an appl
 
 See [docs/architecture-overview.md](../../docs/architecture-overview.md) for a Mermaid decode-flow diagram and rationale; [docs/architecture.canvas](../../docs/architecture.canvas) for an Obsidian Canvas view of the same.
 
+
+## Runtimes and bundlers
+
+The package ships two entry points, selected through the `exports` map in `package.json` (conditions are matched in the order `node`, `types`, `import`):
+
+| Entry | Selected by | How WASM and Brotli are loaded |
+|-------|-------------|--------------------------------|
+| `dist/index.node.js` | `node` condition (plain Node ESM; also any resolver that targets Node) | wasm-pack `nodejs` build in `pkg-node/` loaded with `createRequire`; `brotli-wasm` is loaded through its `require` condition (reads the `.wasm` file with `fs`) |
+| `dist/index.js` | `import` condition (bundlers that target the browser) | wasm-pack `bundler` build in `pkg/`, imported as an ES module that itself imports the `.wasm` file; `brotli-wasm` is loaded lazily with `import('brotli-wasm')` on the first wire call |
+
+What each runtime needs today:
+
+| Runtime | Status | Notes |
+|---------|--------|-------|
+| Plain Node (ESM, no bundler) | Works | Covered by the pack-and-import smoke test (`pnpm test:pack`). Requires `brotli-wasm` as a peer dependency. |
+| Browser via a bundler | Needs WASM-as-ES-module support | webpack 5: enable `experiments.asyncWebAssembly`. Vite: add `vite-plugin-wasm` (and `vite-plugin-top-level-await` for older browser targets); this repo's own `vitest.config.ts` uses both. |
+| Server-side rendering, pre-render, edge | Known issue, see below | Not supported yet. |
+| Node loading `dist/index.js` directly (forcing the `import` condition) | Known issue, see below | Node's ES-module `.wasm` import is experimental and prints a warning. |
+
+### Known issue: the ESM entry fails on the server
+
+The `dist/index.js` entry resolves `brotli-wasm` through its `import` condition, which points at the web build. That build loads its `.wasm` with `fetch(new URL(..., import.meta.url))`, which fails in Node with `TypeError: fetch failed`. The error appears on the first call of `encodeInvoiceWire` or `decodeInvoiceWire`, not at import time, so a build can succeed and fail later at runtime. The canonical functions (`encodeInvoiceCanonical`, `decodeInvoiceCanonical`, `receiptHash`) do not use Brotli, so the Brotli `fetch` failure does not apply to them.
+
+Related, not verified in a real framework build: a server bundler that matches the `node` condition receives `dist/index.node.js`, which loads `pkg-node/` through `createRequire` and `fs`, something a bundler cannot trace. The `exports` map also has no `default` condition and lists `types` after `node`.
+
+Until this is fixed, call the wire functions only in a plain Node process or in browser code. This section describes the current behaviour and will change once the entry points are fixed.
+
 ## Packages
 
 | Package | Description |
