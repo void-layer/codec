@@ -6,7 +6,7 @@ use phf::phf_map;
 ///   0x00 <code>   — known chain (dict lookup, 2 bytes total)
 ///   0x01 <varint> — unknown chain (raw varint, 2+ bytes total)
 ///
-/// This map is append-only forever (Constitution IV).
+/// This map is append-only forever (old URLs must decode forever).
 pub(crate) static CHAIN_DICT: phf::Map<u32, u8> = phf_map! {
     1u32     => 0x01u8, // Ethereum
     42161u32 => 0x02u8, // Arbitrum

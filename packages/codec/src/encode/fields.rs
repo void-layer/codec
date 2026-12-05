@@ -38,7 +38,7 @@ pub(super) fn pack_items(items: &[crate::invoice::InvoiceItem]) -> Result<Vec<u8
 }
 
 /// Compute domain separator: keccak256("VOIDPAY_INVOICE_V1" || serialized TLV records except type 31).
-/// Mirrors computeDomainSeparator from security.ts. Delegates to crate::canonical — single source of truth.
+/// Mirrors computeDomainSeparator of the deployed TypeScript codec. Delegates to crate::canonical — single source of truth.
 pub(super) fn compute_domain_separator(records: &BTreeMap<u8, Vec<u8>>) -> Vec<u8> {
     crate::canonical::compute_domain_separator(records).to_vec()
 }
@@ -60,7 +60,7 @@ mod tests {
         assert_eq!(b[0], 0x01);
     }
 
-    // --- R4: MAX_ITEMS encode cap ---
+    // --- MAX_ITEMS encode cap ---
 
     /// pack_items must reject item counts above MAX_ITEMS (50) with an error,
     /// not produce a blob that decode_invoice_canonical would reject later.

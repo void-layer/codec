@@ -41,7 +41,7 @@ fn apply_dict_no_match_passthrough() {
     assert_eq!(result, b"Hello world");
 }
 
-// --- R3: dict control-byte injection ---
+// --- dict control-byte injection ---
 
 /// A field value containing raw byte 0x06 ("Invoice" dict code) must be
 /// rejected. Old code let it pass through apply_dict unchanged, then
@@ -136,4 +136,19 @@ fn apply_dict_rejects_raw_0x06() {
         matches!(err, crate::error::CodecError::InvalidData(_)),
         "expected InvalidData for 0x06, got {err:?}"
     );
+}
+
+/// The const-evaluated lookup must flag exactly the reserved APP_DICT code bytes.
+/// Called at runtime so the const fn body is exercised by the test run.
+#[test]
+fn dict_code_set_marks_exactly_the_app_dict_codes() {
+    let set = build_dict_code_set();
+    assert_eq!(
+        set, DICT_CODE_SET,
+        "runtime and const evaluation must agree"
+    );
+    for byte in 0..=255u8 {
+        let is_code = APP_DICT_ENTRIES.iter().any(|&(_, code)| code == byte);
+        assert_eq!(set[byte as usize], is_code, "byte 0x{byte:02x}");
+    }
 }

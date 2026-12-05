@@ -243,5 +243,24 @@ export function buildLateMalformedVectors(): MalformedVector[] {
     })
   }
 
+  // 8c. malformed-unknown-even-content-tag: same payload as 8b but tag 254 (0xFE, single-byte tag),
+  // in the experimental range 128-255 that the spec never allocates.
+  // Even unknown tags are mandatory (BOLT-12 rule) and rejected before checksum validation.
+  {
+    const bytes = new Uint8Array(
+      Buffer.from(
+        '56010e0202000104046553f100060380a3050801060a14d8da6bf26964af9d7eed9e03e53415d37aa960450c0200010e10010a436f6e73756c74696e67000101061005416c6963651203426f621410deadbeefdeadbeefdeadbeefdeadbeef1607494e562d303031180201061f20e7620cf63c7f087f05bd266fba981b1e79c3697a22fcaf710f6c2b69db868be5fe02dead',
+        'hex',
+      ),
+    )
+    vectors.push({
+      name: 'malformed-unknown-even-content-tag',
+      canonical_hex: toHex(bytes),
+      diagnostic:
+        'malformed:canonical — TLV tag 254 (0xFE) is EVEN, in the never-allocated experimental range 128-255 and outside the v1 KNOWN_TAGS set (mandatory unknown). Decoder must reject with UnknownExtension before checksum validation.',
+      expected_error: 'UnknownExtension',
+    })
+  }
+
   return vectors
 }

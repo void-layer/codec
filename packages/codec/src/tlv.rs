@@ -100,7 +100,7 @@ pub(crate) fn read_tlv_stream(buf: &[u8]) -> Result<BTreeMap<u8, Vec<u8>>, Codec
 /// Serializes a `BTreeMap` of TLV entries into `out` in key order.
 ///
 /// `BTreeMap` guarantees ascending key iteration, so output is deterministic
-/// (D-B4: byte-stable encoding requires deterministic field ordering).
+/// (byte-stable encoding requires deterministic field ordering).
 pub(crate) fn write_tlv_stream(stream: &BTreeMap<u8, Vec<u8>>, out: &mut Vec<u8>) {
     for (&tlv_type, value) in stream {
         let record = TlvRecord {

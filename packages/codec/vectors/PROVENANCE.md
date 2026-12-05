@@ -9,11 +9,15 @@
 |-------|-------|
 | Oracle file | `packages/codec/vectors/v4-codec.json` |
 | Source | vl/app TS codec at `ignromanov/voidpay` master `c658fff` (release v1.1.2) |
-| Vectors verified | 21/21 non-malformed vectors byte-identical (round-trip: canonical_hex + wire_hex) |
+| Vectors verified | 23/23 non-malformed vectors byte-identical (round-trip: canonical_hex + wire_hex) |
 | Proof script | `packages/codec/scripts/vlapp-provenance.test.ts` |
 | Proof run on codec commit | `285dd4b` |
 | Proof run date | 2026-05-30 |
 | Related decision | `2026-05-29-codec-d1-frozen-vectors-oracle` |
+
+> Scope: this record covers `v4-codec.json` only. Rust-vs-TS byte identity beyond
+> these vectors (fractional quantities, random invoices) is covered by the separate
+> frozen `ts-oracle.json`; see `README.md` in this directory.
 
 ## Decode-only fixtures
 

@@ -34,7 +34,7 @@ const MINIMAL_INVOICE = {
 
 // A larger invoice whose body Brotli can beneficially compress. Minimal
 // invoices are too small for Brotli (it expands payloads <~180 B per the
-// T-P2-0a spike), so the COMPRESSED_FLAG path needs a sizeable, repetitive
+// Brotli size spike in docs/history), so the COMPRESSED_FLAG path needs a sizeable, repetitive
 // payload to exercise.
 const LONG_DESC =
   'Professional consulting services rendered including architecture review, ' +
@@ -146,8 +146,8 @@ describe('decodeInvoiceWire decompression-bomb guard', () => {
 })
 
 // ---------------------------------------------------------------------------
-// G-11 T5: write_quantity rejects > 9 significant decimals (InvalidAmount).
-// T5 changed silent clamp → explicit CodecError::InvalidAmount throw.
+// write_quantity rejects > 9 significant decimals (InvalidAmount).
+// This was once a silent clamp; it is now an explicit CodecError::InvalidAmount throw.
 // ---------------------------------------------------------------------------
 
 describe('G-11: write_quantity InvalidAmount on >9 decimals (T5)', () => {

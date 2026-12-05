@@ -1,6 +1,6 @@
-//! Golden-vector roundtrip parity — Rust surface (T-P2-13).
+//! Golden-vector roundtrip parity — Rust surface.
 //!
-//! Canonical only: Rust has no wire encoder (Brotli lives in the JS shim per B-v C3).
+//! Canonical only: Rust has no wire encoder (Brotli lives in the JS shim per the B-v design).
 //! Wire parity is covered by tests/parity.test.ts on the TS surface.
 //!
 //! Asserts non-malformed vectors: encode → canonical_hex matches; decode canonical_hex → decoded payload matches.
