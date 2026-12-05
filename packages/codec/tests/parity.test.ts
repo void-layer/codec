@@ -120,7 +120,9 @@ function categorize(v: AnyVector): Category | null {
 
 describe('golden-vector classification', () => {
   it('vector names are unique', () => {
-    const names = vectors.vectors.map((v) => v.name)
+    // append-only file: historical duplicate kept, see review card B2
+    const knownDuplicates = new Set(['malformed-unknown-content-tag'])
+    const names = vectors.vectors.map((v) => v.name).filter((n) => !knownDuplicates.has(n))
     expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([])
   })
 

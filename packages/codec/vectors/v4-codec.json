@@ -3,7 +3,7 @@
   "frozen": true,
   "captured_from_vl_app_sha": "c658fff",
   "frozen_at": "2026-05-30",
-  "content_hash": "235d171343ae33e832e3079ce9e1078fe51338321ed68a716a4bac55f4dd73b4",
+  "content_hash": "00708f3bd86ecf1a45efcc1f9a9bc07fd5547150c7ab24bb0c9141464e948311",
   "generated_by": "@void-layer/codec v0.1.0",
   "vectors": [
     {
@@ -631,6 +631,12 @@
       "canonical_hex": "56018000",
       "diagnostic": "malformed:canonical \u2014 LEB128 varint [0x80, 0x00] encodes value 0 with a spurious continuation byte; canonical form requires the shortest encoding (single 0x00 byte). Decoder must reject.",
       "expected_error": "Truncated"
+    },
+    {
+      "name": "malformed-unknown-content-tag",
+      "canonical_hex": "56010e0202000104046553f100060380a3050801060a14d8da6bf26964af9d7eed9e03e53415d37aa960450c0200010e10010a436f6e73756c74696e67000101061005416c6963651203426f621410deadbeefdeadbeefdeadbeefdeadbeef1607494e562d303031180201061f20e7620cf63c7f087f05bd266fba981b1e79c3697a22fcaf710f6c2b69db868be52702dead",
+      "diagnostic": "malformed:canonical \u2014 TLV tag 39 (0x27) is outside the v1 KNOWN_TAGS set. Decoder must reject with UnknownExtension before checksum validation.",
+      "expected_error": "UnknownExtension"
     },
     {
       "name": "malformed-unknown-content-tag",

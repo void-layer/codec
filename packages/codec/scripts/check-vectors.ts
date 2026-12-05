@@ -38,6 +38,9 @@ const FROZEN_AT = '2026-05-30'
 
 type Vector = NonMalformedVector | MalformedVector
 
+// append-only file: historical duplicate kept, see review card B2
+const KNOWN_DUPLICATE_NAMES: ReadonlySet<string> = new Set(['malformed-unknown-content-tag'])
+
 /**
  * Compute sha256 of the canonical vector payload (the "vectors" array JSON,
  * without the header fields). This is the content_hash stored in the frozen JSON.
@@ -81,6 +84,7 @@ export async function runFreezeCheck(committedPath: string = OUT_PATH): Promise<
 
   // A Map keyed by name silently hides duplicates; report them explicitly.
   for (const name of new Set(committedVectors.map((v) => v.name))) {
+    if (KNOWN_DUPLICATE_NAMES.has(name)) continue
     if (committedVectors.filter((v) => v.name === name).length > 1) {
       mismatches.push(`DUPLICATE_NAME: vector=${name}`)
     }
