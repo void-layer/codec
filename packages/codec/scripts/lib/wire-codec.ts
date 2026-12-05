@@ -3,10 +3,7 @@
  * Brotli-compresses the canonical payload body when compression saves bytes.
  */
 
-import {
-  encodeInvoiceCanonical,
-  decodeInvoiceCanonical,
-} from '../../pkg-node/void_layer_codec.js'
+import { encodeInvoiceCanonical, decodeInvoiceCanonical } from '../../pkg-node/void_layer_codec.js'
 import brotliWasmInit from 'brotli-wasm'
 
 export const COMPRESSED_FLAG = 0x80
@@ -49,7 +46,9 @@ export async function wireDecode(bytes: Uint8Array): Promise<unknown> {
     if (result.buf.length > 0) {
       total += result.buf.length
       if (total > MAX_DECOMPRESSED_BYTES) {
-        throw new Error(`decompressed body exceeds MAX_DECOMPRESSED_BYTES (${MAX_DECOMPRESSED_BYTES})`)
+        throw new Error(
+          `decompressed body exceeds MAX_DECOMPRESSED_BYTES (${MAX_DECOMPRESSED_BYTES})`,
+        )
       }
       chunks.push(result.buf)
     }
@@ -59,7 +58,10 @@ export async function wireDecode(bytes: Uint8Array): Promise<unknown> {
   }
   const decompressed = new Uint8Array(total)
   let pos = 0
-  for (const chunk of chunks) { decompressed.set(chunk, pos); pos += chunk.length }
+  for (const chunk of chunks) {
+    decompressed.set(chunk, pos)
+    pos += chunk.length
+  }
   const canonical = new Uint8Array(2 + decompressed.length)
   canonical[0] = bytes[0]!
   canonical[1] = bytes[1]! & 0x7f

@@ -70,9 +70,7 @@ type AnyVector = (typeof vectors.vectors)[number]
 // This type guard narrows the union so those fields are known to be string/non-null.
 // `decoded` is narrowed to `Invoice` so the codec entry points are type-checked
 // against the real schema; `network_id` is asserted valid at runtime below.
-function isNonMalformed(
-  v: AnyVector,
-): v is AnyVector & {
+function isNonMalformed(v: AnyVector): v is AnyVector & {
   canonical_hex: string
   wire_hex: string
   decoded: Invoice

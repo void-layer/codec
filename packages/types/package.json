@@ -6,9 +6,17 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
-    ".": { "import": "./dist/index.js", "types": "./dist/index.d.ts" }
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
   },
-  "files": ["dist/", "README.md", "LICENSE", "CHANGELOG.md"],
+  "files": [
+    "dist/",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/void-layer/codec.git",
@@ -17,9 +25,20 @@
   "license": "MIT",
   "author": "void-layer",
   "homepage": "https://github.com/void-layer/codec/tree/main/packages/types#readme",
-  "bugs": { "url": "https://github.com/void-layer/codec/issues" },
-  "keywords": ["voidpay","void-layer","types","typescript","invoice"],
-  "publishConfig": { "access": "public", "provenance": true },
+  "bugs": {
+    "url": "https://github.com/void-layer/codec/issues"
+  },
+  "keywords": [
+    "voidpay",
+    "void-layer",
+    "types",
+    "typescript",
+    "invoice"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "vitest run",
@@ -29,5 +48,7 @@
     "@vitest/coverage-v8": "5.1.2",
     "vitest": "^5.1.2"
   },
-  "engines": { "node": ">=18" }
+  "engines": {
+    "node": ">=18"
+  }
 }

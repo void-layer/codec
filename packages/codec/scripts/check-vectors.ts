@@ -48,10 +48,7 @@ export function computeContentHash(vectors: unknown[]): string {
 }
 
 async function deriveVectors(): Promise<Vector[]> {
-  return [
-    ...(await buildAllVectors()),
-    ...(await demoinvoiceVectors()),
-  ]
+  return [...(await buildAllVectors()), ...(await demoinvoiceVectors())]
 }
 
 /**
@@ -94,8 +91,8 @@ export async function runFreezeCheck(committedPath: string = OUT_PATH): Promise<
       if (dv.canonical_hex !== cv.canonical_hex) {
         mismatches.push(
           `CANONICAL_MISMATCH vector=${name}\n` +
-          `  committed: ${cv.canonical_hex}\n` +
-          `  derived:   ${dv.canonical_hex}`,
+            `  committed: ${cv.canonical_hex}\n` +
+            `  derived:   ${dv.canonical_hex}`,
         )
       }
     }
@@ -103,8 +100,8 @@ export async function runFreezeCheck(committedPath: string = OUT_PATH): Promise<
       if (dv.wire_hex !== cv.wire_hex) {
         mismatches.push(
           `WIRE_MISMATCH vector=${name}\n` +
-          `  committed: ${cv.wire_hex}\n` +
-          `  derived:   ${dv.wire_hex}`,
+            `  committed: ${cv.wire_hex}\n` +
+            `  derived:   ${dv.wire_hex}`,
         )
       }
     }
@@ -112,8 +109,8 @@ export async function runFreezeCheck(committedPath: string = OUT_PATH): Promise<
       if (dv.receipt_hash_hex !== cv.receipt_hash_hex) {
         mismatches.push(
           `RECEIPT_HASH_MISMATCH vector=${name}\n` +
-          `  committed: ${cv.receipt_hash_hex}\n` +
-          `  derived:   ${dv.receipt_hash_hex}`,
+            `  committed: ${cv.receipt_hash_hex}\n` +
+            `  derived:   ${dv.receipt_hash_hex}`,
         )
       }
     }
@@ -140,8 +137,8 @@ export async function runFreezeCheck(committedPath: string = OUT_PATH): Promise<
     if (committed.content_hash !== expectedHash) {
       mismatches.push(
         `CONTENT_HASH_MISMATCH (integrity check failed — vectors edited without re-stamping hash)\n` +
-        `  committed: ${committed.content_hash}\n` +
-        `  recomputed: ${expectedHash}`,
+          `  committed: ${committed.content_hash}\n` +
+          `  recomputed: ${expectedHash}`,
       )
     }
   }

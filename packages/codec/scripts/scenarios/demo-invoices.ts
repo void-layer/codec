@@ -16,17 +16,17 @@ import { nonMalformed, WIRE_DIAG, type NonMalformedVector } from './non-malforme
 
 // Fixed timestamps — 2026-05-25 00:00:00 UTC
 const ISSUED_AT = 1748131200
-const DUE_AT_14 = ISSUED_AT + 14 * 86400  // +14 days
-const DUE_AT_28 = ISSUED_AT + 28 * 86400  // +28 days
-const DUE_AT_30 = ISSUED_AT + 30 * 86400  // +30 days
+const DUE_AT_14 = ISSUED_AT + 14 * 86400 // +14 days
+const DUE_AT_28 = ISSUED_AT + 28 * 86400 // +28 days
+const DUE_AT_30 = ISSUED_AT + 30 * 86400 // +30 days
 
 // Deterministic salts — one per vector (never reused)
-const SALT_ETH    = 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6'
-const SALT_BASE   = 'b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7'
-const SALT_ARB    = 'c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8'
-const SALT_OP     = 'd4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9'
-const SALT_POLY   = 'e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0'
-const SALT_VIDEO  = 'f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1'
+const SALT_ETH = 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6'
+const SALT_BASE = 'b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7'
+const SALT_ARB = 'c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8'
+const SALT_OP = 'd4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9'
+const SALT_POLY = 'e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0'
+const SALT_VIDEO = 'f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1'
 
 export async function demoinvoiceVectors(): Promise<NonMalformedVector[]> {
   const results: NonMalformedVector[] = []
@@ -59,8 +59,16 @@ export async function demoinvoiceVectors(): Promise<NonMalformedVector[]> {
           tax_id: 'CHE-123.456.789',
         },
         items: [
-          { description: 'Smart Contract Security Audit', quantity: 40, rate: '125000000000000000' },
-          { description: 'Gas Optimization Consulting (8 hours)', quantity: 8, rate: '100000000000000000' },
+          {
+            description: 'Smart Contract Security Audit',
+            quantity: 40,
+            rate: '125000000000000000',
+          },
+          {
+            description: 'Gas Optimization Consulting (8 hours)',
+            quantity: 8,
+            rate: '100000000000000000',
+          },
         ],
         discount: '5%',
         total: '5510000000000000000',
@@ -181,9 +189,21 @@ export async function demoinvoiceVectors(): Promise<NonMalformedVector[]> {
           phone: '+1 888 555 0100',
         },
         items: [
-          { description: 'Public Goods Infrastructure Grant - Phase 1', quantity: 1, rate: '15000000000000000000000' },
-          { description: 'Community Tooling Development', quantity: 1, rate: '8000000000000000000000' },
-          { description: 'Documentation & Onboarding', quantity: 1, rate: '2000000000000000000000' },
+          {
+            description: 'Public Goods Infrastructure Grant - Phase 1',
+            quantity: 1,
+            rate: '15000000000000000000000',
+          },
+          {
+            description: 'Community Tooling Development',
+            quantity: 1,
+            rate: '8000000000000000000000',
+          },
+          {
+            description: 'Documentation & Onboarding',
+            quantity: 1,
+            rate: '2000000000000000000000',
+          },
         ],
         notes: 'Thank you for supporting public goods. Milestone 1 of 3.',
         total: '25000000000000000000000',
@@ -244,8 +264,8 @@ export async function demoinvoiceVectors(): Promise<NonMalformedVector[]> {
       'demo-video-base-treasury-006',
       {
         invoice_id: 'INV-2026-203',
-        issued_at: 1779062400,  // 2026-05-18 00:00:00 UTC (fixed from source)
-        due_at: 1810512000,     // 2027-05-17 00:00:00 UTC (fixed from source)
+        issued_at: 1779062400, // 2026-05-18 00:00:00 UTC (fixed from source)
+        due_at: 1810512000, // 2027-05-17 00:00:00 UTC (fixed from source)
         network_id: 8453,
         currency: 'USDC',
         token_address: '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913',
@@ -257,10 +277,8 @@ export async function demoinvoiceVectors(): Promise<NonMalformedVector[]> {
         client: {
           name: 'You',
         },
-        items: [
-          { description: 'Support VoidPay', quantity: 1, rate: '1000000' },
-        ],
-        total: '1000187',  // 1.000000 USDC + 187 atomic units Magic Dust
+        items: [{ description: 'Support VoidPay', quantity: 1, rate: '1000000' }],
+        total: '1000187', // 1.000000 USDC + 187 atomic units Magic Dust
         salt: SALT_VIDEO,
       },
       `Video demo: Base (chain 8453), USDC, VoidPay treasury, total includes Magic Dust (+187 atomic units). ${WIRE_DIAG}`,

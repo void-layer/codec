@@ -157,4 +157,6 @@ if (failed > 0) {
   process.exit(1)
 }
 
-console.log('OK: Rust WASM and TS reference encoders produce identical canonical bytes for all vectors.')
+console.log(
+  'OK: Rust WASM and TS reference encoders produce identical canonical bytes for all vectors.',
+)

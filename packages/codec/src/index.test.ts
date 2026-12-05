@@ -27,9 +27,7 @@ const MINIMAL_INVOICE = {
     wallet_address: '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045',
   },
   client: { name: 'Bob' },
-  items: [
-    { description: 'Consulting', quantity: 1.0, rate: '1000000' },
-  ],
+  items: [{ description: 'Consulting', quantity: 1.0, rate: '1000000' }],
   total: '1000000',
   salt: 'deadbeefdeadbeefdeadbeefdeadbeef',
 } satisfies Invoice
@@ -113,25 +111,19 @@ describe('decodeInvoiceWire', () => {
 })
 
 describe('decodeInvoiceWire truncated-stream guard (DoS regression)', () => {
-  it(
-    'throws on a truncated brotli stream instead of hanging',
-    async () => {
-      // Compress a real valid invoice wire body, then truncate it in half.
-      // Before the no-progress guard this would spin forever (499,999+ iterations)
-      // on brotli-wasm@3.0.1, hanging the event loop. With the guard it throws fast.
-      const wire = await encodeInvoiceWire(LARGE_INVOICE)
-      // Only keep entries with COMPRESSED_FLAG set — otherwise there is nothing to decompress.
-      if (!(wire[1]! & 0x80)) {
-        // LARGE_INVOICE should always compress; if not, force a compressed fixture.
-        return
-      }
-      const truncated = wire.slice(0, Math.floor(wire.length / 2))
-      await expect(decodeInvoiceWire(truncated)).rejects.toThrow(
-        /truncated or corrupt brotli stream/,
-      )
-    },
-    2000,
-  )
+  it('throws on a truncated brotli stream instead of hanging', async () => {
+    // Compress a real valid invoice wire body, then truncate it in half.
+    // Before the no-progress guard this would spin forever (499,999+ iterations)
+    // on brotli-wasm@3.0.1, hanging the event loop. With the guard it throws fast.
+    const wire = await encodeInvoiceWire(LARGE_INVOICE)
+    // Only keep entries with COMPRESSED_FLAG set — otherwise there is nothing to decompress.
+    if (!(wire[1]! & 0x80)) {
+      // LARGE_INVOICE should always compress; if not, force a compressed fixture.
+      return
+    }
+    const truncated = wire.slice(0, Math.floor(wire.length / 2))
+    await expect(decodeInvoiceWire(truncated)).rejects.toThrow(/truncated or corrupt brotli stream/)
+  }, 2000)
 })
 
 describe('decodeInvoiceWire decompression-bomb guard', () => {
@@ -149,9 +141,7 @@ describe('decodeInvoiceWire decompression-bomb guard', () => {
     wire[1] = 0x01 | 0x80
     wire.set(compressedBody, 2)
 
-    await expect(decodeInvoiceWire(wire)).rejects.toThrow(
-      /MAX_DECOMPRESSED_BYTES/,
-    )
+    await expect(decodeInvoiceWire(wire)).rejects.toThrow(/MAX_DECOMPRESSED_BYTES/)
   })
 })
 

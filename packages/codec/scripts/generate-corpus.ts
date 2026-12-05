@@ -22,10 +22,7 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import {
-  encodeInvoiceCanonical,
-  decodeInvoiceCanonical,
-} from '../pkg-node/void_layer_codec.js'
+import { encodeInvoiceCanonical, decodeInvoiceCanonical } from '../pkg-node/void_layer_codec.js'
 import brotliWasmInit from 'brotli-wasm'
 
 const _filename = fileURLToPath(import.meta.url)
@@ -45,8 +42,7 @@ const FROM_WALLET = '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045'
 const CLIENT_WALLET = '0x70997970C51812dc3A010C7d01b50e0d17dc79C8'
 const SALT = 'deadbeefdeadbeefdeadbeefdeadbeef'
 
-const U256_MAX =
-  '115792089237316195423570985008687907853269984665640564039457584007913129639935'
+const U256_MAX = '115792089237316195423570985008687907853269984665640564039457584007913129639935'
 
 // ---------------------------------------------------------------------------
 // Seeded PRNG — xorshift32, deterministic, NOT crypto-random
@@ -68,7 +64,8 @@ function xorshift32(seed: number): () => number {
 function highEntropyString(byteLen: number, seed: number): string {
   const rng = xorshift32(seed * 0x9e3779b9 + 1)
   // Printable ASCII range 0x21-0x7e (94 chars) — high entropy, incompressible
-  const chars = '!"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~'
+  const chars =
+    '!"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~'
   const arr: string[] = []
   for (let i = 0; i < byteLen; i++) {
     arr.push(chars[Math.floor(rng() * chars.length)]!)
@@ -141,11 +138,16 @@ type AmountEdge = 'zero' | 'one' | 'typical' | 'large' | 'u256-max'
 
 function amountForEdge(edge: AmountEdge): string {
   switch (edge) {
-    case 'zero':    return '0'
-    case 'one':     return '1'
-    case 'typical': return '1000000'
-    case 'large':   return '1000000000000000000'  // 1e18 (1 ETH or 1M USDC with 18 decimals)
-    case 'u256-max': return U256_MAX
+    case 'zero':
+      return '0'
+    case 'one':
+      return '1'
+    case 'typical':
+      return '1000000'
+    case 'large':
+      return '1000000000000000000' // 1e18 (1 ETH or 1M USDC with 18 decimals)
+    case 'u256-max':
+      return U256_MAX
   }
 }
 
@@ -313,21 +315,27 @@ async function main(): Promise<void> {
   for (const chain of CHAINS) {
     const s = nextSeed()
     const shape: InvoiceShape = { fill: 'minimal', lang: 'ascii', chain, amountEdge: 'typical' }
-    entries.push(await buildEntry(`A-chain${chain}-min-ascii-typical`, shape, buildInvoice(shape, s)))
+    entries.push(
+      await buildEntry(`A-chain${chain}-min-ascii-typical`, shape, buildInvoice(shape, s)),
+    )
   }
 
   // B) All 5 chains × medium × ascii × typical
   for (const chain of CHAINS) {
     const s = nextSeed()
     const shape: InvoiceShape = { fill: 'medium', lang: 'ascii', chain, amountEdge: 'typical' }
-    entries.push(await buildEntry(`B-chain${chain}-med-ascii-typical`, shape, buildInvoice(shape, s)))
+    entries.push(
+      await buildEntry(`B-chain${chain}-med-ascii-typical`, shape, buildInvoice(shape, s)),
+    )
   }
 
   // C) All 5 chains × full × ascii × typical
   for (const chain of CHAINS) {
     const s = nextSeed()
     const shape: InvoiceShape = { fill: 'full', lang: 'ascii', chain, amountEdge: 'typical' }
-    entries.push(await buildEntry(`C-chain${chain}-full-ascii-typical`, shape, buildInvoice(shape, s)))
+    entries.push(
+      await buildEntry(`C-chain${chain}-full-ascii-typical`, shape, buildInvoice(shape, s)),
+    )
   }
 
   // D) Chain=1 × all 3 fills × all 6 languages × typical
@@ -350,30 +358,32 @@ async function main(): Promise<void> {
   }
 
   // F) Chain=8453 × medium × {cyrillic,cjk,emoji,rtl,high-entropy} × typical
-  for (const lang of (['cyrillic', 'cjk', 'emoji', 'rtl', 'high-entropy'] as Language[])) {
+  for (const lang of ['cyrillic', 'cjk', 'emoji', 'rtl', 'high-entropy'] as Language[]) {
     const s = nextSeed()
     const shape: InvoiceShape = { fill: 'medium', lang, chain: 8453, amountEdge: 'typical' }
     entries.push(await buildEntry(`F-ch8453-med-${lang}-typical`, shape, buildInvoice(shape, s)))
   }
 
   // G) Chain=42161 × full × {ascii,cyrillic,cjk} × {large,u256-max}
-  for (const lang of (['ascii', 'cyrillic', 'cjk'] as Language[])) {
-    for (const amountEdge of (['large', 'u256-max'] as AmountEdge[])) {
+  for (const lang of ['ascii', 'cyrillic', 'cjk'] as Language[]) {
+    for (const amountEdge of ['large', 'u256-max'] as AmountEdge[]) {
       const s = nextSeed()
       const shape: InvoiceShape = { fill: 'full', lang, chain: 42161, amountEdge }
-      entries.push(await buildEntry(`G-ch42161-full-${lang}-${amountEdge}`, shape, buildInvoice(shape, s)))
+      entries.push(
+        await buildEntry(`G-ch42161-full-${lang}-${amountEdge}`, shape, buildInvoice(shape, s)),
+      )
     }
   }
 
   // H) Chain=137 × medium × {ascii,cjk} × typical
-  for (const lang of (['ascii', 'cjk'] as Language[])) {
+  for (const lang of ['ascii', 'cjk'] as Language[]) {
     const s = nextSeed()
     const shape: InvoiceShape = { fill: 'medium', lang, chain: 137, amountEdge: 'typical' }
     entries.push(await buildEntry(`H-ch137-med-${lang}-typical`, shape, buildInvoice(shape, s)))
   }
 
   // I) Chain=10 × full × {emoji,rtl} × large
-  for (const lang of (['emoji', 'rtl'] as Language[])) {
+  for (const lang of ['emoji', 'rtl'] as Language[]) {
     const s = nextSeed()
     const shape: InvoiceShape = { fill: 'full', lang, chain: 10, amountEdge: 'large' }
     entries.push(await buildEntry(`I-ch10-full-${lang}-large`, shape, buildInvoice(shape, s)))
@@ -434,7 +444,7 @@ async function main(): Promise<void> {
     const ratio = e.wire_len / e.canonical_len
     shapeStats[e.shape]!.ratios.push(ratio)
     // URL-cap check: base64url expansion ceil(wire_len * 4/3) <= 2000
-    const b64expanded = Math.ceil(e.wire_len * 4 / 3)
+    const b64expanded = Math.ceil((e.wire_len * 4) / 3)
     if ((e.shape === 'medium' || e.shape === 'full') && b64expanded > 2000) {
       shapeStats[e.shape]!.overCap.push(`${e.name} (${b64expanded}B b64)`)
     }

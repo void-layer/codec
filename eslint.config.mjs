@@ -1,6 +1,6 @@
 // @ts-check
-import js from '@eslint/js';
-import tseslint from 'typescript-eslint';
+import js from '@eslint/js'
+import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
   {
@@ -29,10 +29,11 @@ export default tseslint.config(
       'no-restricted-syntax': [
         'error',
         {
-          selector: "Literal[value=/alch_|alchemyapi\\.io\\/v2\\/|infura\\.io\\/v3\\//]",
-          message: 'RPC keys must never appear in @void-layer source (Constitution VI). Server-side only in voidpay.xyz.',
+          selector: 'Literal[value=/alch_|alchemyapi\\.io\\/v2\\/|infura\\.io\\/v3\\//]',
+          message:
+            'RPC keys must never appear in @void-layer source (Constitution VI). Server-side only in voidpay.xyz.',
         },
       ],
     },
   },
-);
+)

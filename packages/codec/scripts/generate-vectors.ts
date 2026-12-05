@@ -36,10 +36,7 @@ type Vector = NonMalformedVector | MalformedVector
 // ---------------------------------------------------------------------------
 
 async function main(): Promise<void> {
-  const vectors: Vector[] = [
-    ...(await buildAllVectors()),
-    ...(await demoinvoiceVectors()),
-  ]
+  const vectors: Vector[] = [...(await buildAllVectors()), ...(await demoinvoiceVectors())]
 
   // ---------------------------------------------------------------------------
   // Write output
