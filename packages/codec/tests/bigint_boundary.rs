@@ -1,7 +1,7 @@
-// Regression test for D-B11: BigInt WASM<->JS boundary failure modes.
-// Promoted from src/bin/bigint_probe.rs after spike (T-P2-0b, 2026-05-19).
+// Regression test for the BigInt WASM<->JS boundary failure modes.
+// Promoted from src/bin/bigint_probe.rs after a spike (2026-05-19).
 //
-// ACTUAL findings — D-B11 AMENDED (spec §4.8 prediction was wrong):
+// ACTUAL findings (the original design prediction was wrong):
 // - Config A (default): serde-wasm-bindgen 0.6 returns Err for ANY u64 value.
 //   Error: "<value> can't be represented as a JavaScript number". Does NOT silently
 //   truncate — it hard-errors. Even safe values (2^53 = 9007199254740992) return Err.
@@ -38,7 +38,7 @@ impl Probe {
 // --- Config A: default serializer ---
 // ACTUAL behavior (serde-wasm-bindgen 0.6): returns Err for ANY u64 value.
 // Error message: "<value> can't be represented as a JavaScript number".
-// This is stricter than spec §4.8 predicted (silent truncation). D-B11 AMENDED.
+// This is stricter than the original design predicted (silent truncation).
 
 #[wasm_bindgen_test]
 fn config_a_safe_u64_returns_err() {
@@ -57,7 +57,7 @@ fn config_a_above_2_53_returns_err() {
     let result = Probe::new().above_2_53.serialize(&serializer);
     assert!(
         result.is_err(),
-        "Config A: u64 above 2^53 must return Err — D-B11 failure mode (harder than truncation)"
+        "Config A: u64 above 2^53 must return Err — BigInt boundary failure mode (harder than truncation)"
     );
 }
 
@@ -67,7 +67,7 @@ fn config_a_u64_max_returns_err() {
     let result = Probe::new().u64_max.serialize(&serializer);
     assert!(
         result.is_err(),
-        "Config A: u64::MAX must return Err — confirms D-B11 amended failure mode"
+        "Config A: u64::MAX must return Err — confirms the hard-error failure mode"
     );
 }
 

@@ -1,5 +1,5 @@
 /**
- * Golden-vector parity test — TS/JS surface (T-P2-13).
+ * Golden-vector parity test — TS/JS surface.
  *
  * Proves both directions × both forms (canonical + wire) conform bit-exact
  * to the frozen vectors in vectors/v4-codec.json.

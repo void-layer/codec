@@ -1,5 +1,5 @@
 /**
- * Corpus-driven compression test — T3.
+ * Corpus-driven compression test.
  *
  * Iterates vectors/corpus.json and asserts:
  *   (a) wire roundtrip: decodeInvoiceWire(fromHex(wire_hex)) deepEquals decoded

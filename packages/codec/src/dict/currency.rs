@@ -1,5 +1,5 @@
 //! Currency symbol ↔ TLV dict code mapping. Single source of truth for encode + decode.
-//! Locked at codec v1.0 (per Constitution IV — append-only forever).
+//! Locked at codec v1.0 (append-only forever: old URLs must decode forever).
 //! Layout: (code, symbol) — iterate for either direction.
 
 use crate::dict::data::v1_currency::V1_CURRENCY_DICT_ENTRIES;

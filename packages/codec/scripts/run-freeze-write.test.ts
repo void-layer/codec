@@ -11,7 +11,7 @@
  * After running, verify with:
  *   pnpm check-vectors
  *
- * Requires Kai review before merging any oracle update.
+ * Requires maintainer review before merging any oracle update.
  */
 import { test } from 'vitest'
 import { runWrite } from './check-vectors.js'

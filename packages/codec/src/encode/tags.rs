@@ -1,7 +1,7 @@
-// TLV type registry constants mirror tlv-map.ts TlvType enum.
+// TLV type registry constants mirror the TlvType enum of the deployed TypeScript codec.
 
 // ---------------------------------------------------------------------------
-// TLV type numbers (mirrors tlv-map.ts TlvType)
+// TLV type numbers (mirrors the TypeScript TlvType enum)
 // ---------------------------------------------------------------------------
 
 // Optional (odd) types
@@ -76,7 +76,7 @@ pub(crate) const KNOWN_TAGS: &[u8] = &[
 ];
 
 // ---------------------------------------------------------------------------
-// T7 tag-contract tests — KNOWN_TAGS must cover all encoder-emitted tags
+// Tag-contract tests — KNOWN_TAGS must cover all encoder-emitted tags
 // ---------------------------------------------------------------------------
 
 #[cfg(test)]

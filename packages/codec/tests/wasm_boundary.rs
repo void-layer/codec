@@ -1,5 +1,5 @@
 // WASM boundary test for receiptHash (compute_content_hash Rust implementation).
-// Task T-P2-9b-fix — calls Rust directly, no /pkg/ re-import (2026-05-20).
+// Calls Rust directly, no /pkg/ re-import.
 //
 // Tests:
 //   - Determinism: same input → identical digest on two calls

@@ -1,5 +1,5 @@
 /**
- * T3 — Cross-impl parity: Rust WASM encoder vs TS reference encoder (vl/app).
+ * Cross-impl parity: Rust WASM encoder vs TS reference encoder (vl/app).
  *
  * Runs each non-malformed golden vector through both encoders and asserts
  * byte-identical canonical output.  Fails loud at the first mismatch with

@@ -87,7 +87,7 @@ mod tests {
 
     #[test]
     fn app_dict_locked() {
-        // Honor VOID_DICT_OVERRIDE=1 env var to skip the assert (D-B6).
+        // Honor VOID_DICT_OVERRIDE=1 env var to skip the assert.
         if std::env::var("VOID_DICT_OVERRIDE").as_deref() == Ok("1") {
             return;
         }
@@ -100,7 +100,7 @@ mod tests {
 
     #[test]
     fn chain_dict_locked() {
-        // Honor VOID_DICT_OVERRIDE=1 env var to skip the assert (D-B6).
+        // Honor VOID_DICT_OVERRIDE=1 env var to skip the assert.
         if std::env::var("VOID_DICT_OVERRIDE").as_deref() == Ok("1") {
             return;
         }

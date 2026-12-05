@@ -5,7 +5,7 @@
 /// length-ordered `encode::dict::APP_DICT_ENTRIES` slice for longest-match.
 /// This map is the canonical reference the dict-lock test validates against
 /// (test-only — gated `#[cfg(test)]` since the codec path uses the slice).
-/// The dictionary is append-only forever (Constitution IV).
+/// The dictionary is append-only forever (old URLs must decode forever).
 #[cfg(test)]
 use phf::phf_map;
 

@@ -11,7 +11,7 @@
  *
  * The frozen oracle was captured from vl/app master c658fff (release v1.1.2).
  * Any change to canonical_hex or wire_hex is a regression against that deployed
- * reference and must be reviewed by Kai before --write is used.
+ * reference and must be reviewed by a maintainer before --write is used.
  *
  * Run (from packages/codec root):
  *   pnpm check-vectors           # check mode (CI default)

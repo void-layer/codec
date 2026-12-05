@@ -16,7 +16,7 @@
 //! (`encodeInvoiceWire` / `decodeInvoiceWire`) which wraps these fns and
 //! calls `brotli-wasm` as a peerDep.
 //!
-//! See spec 056 in voidpay-ai for full design.
+//! See docs/architecture-overview.md in the repository for the full design.
 
 #![deny(missing_docs)]
 

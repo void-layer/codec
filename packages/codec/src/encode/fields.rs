@@ -60,7 +60,7 @@ mod tests {
         assert_eq!(b[0], 0x01);
     }
 
-    // --- R4: MAX_ITEMS encode cap ---
+    // --- MAX_ITEMS encode cap ---
 
     /// pack_items must reject item counts above MAX_ITEMS (50) with an error,
     /// not produce a blob that decode_invoice_canonical would reject later.
