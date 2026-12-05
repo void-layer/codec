@@ -1,0 +1,8 @@
+# RUSTSEC-2026-0220 (ruint 1.17.2, shift ops): unreachable in this crate.
+# U256 is used only in src/encode/amount.rs and src/decode/amount.rs
+# (from_str_radix, ==, %, from_be_bytes, pow, checked_mul); no ruint shift
+# operation is called and U256 is limb-aligned.
+# Revisit by 2027-01-31.
+# Remove when ruint >= 1.20.0 lands (requires Rust 1.90 toolchain bump).
+[advisories]
+ignore = ["RUSTSEC-2026-0220"]
