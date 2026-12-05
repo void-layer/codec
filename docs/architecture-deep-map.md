@@ -26,7 +26,7 @@ These six concerns *look* like six layers but the codepath fuses them. The
 map below cuts the fusion back apart so you can hold each concern in your head
 independently, then watch them re-fuse in the two narrative walkthroughs.
 
-The whole codec is ~3,750 LOC of Rust + a tiny ~115 LOC TS shim. Small. The
+The whole codec is ~3,750 LOC of Rust + a thin TS layer (`index.ts` entry, ~54 lines, plus `wire.ts`, ~158 lines). Small. The
 *conceptual* surface is bigger than the code because every byte is contract.
 
 ---
@@ -308,8 +308,8 @@ flowchart TB
 - [`invoice.rs:7-14`](../packages/codec/src/invoice.rs#L7-L14) — `InvoiceItem`
 - [`packages/types/src/invoice.ts`](../packages/types/src/invoice.ts) — TS mirror
 
-**Why amounts are `String`, not `u128` or `bigint`:** D-B11 (BigInt boundary
-discipline). The JS `number` type can't represent values above 2^53. USDC at
+**Why amounts are `String`, not `u128` or `bigint`:** keep the JS BigInt boundary
+explicit and lossless. The JS `number` type can't represent values above 2^53. USDC at
 6 decimals overflows that around 9 billion USDC; ETH at 18 decimals overflows
 around 0.01 ETH. Strings cross the JS boundary losslessly via `serde-wasm-bindgen`'s
 `serialize_large_number_types_as_bigints` mode ([`wasm.rs:21-23`](../packages/codec/src/wasm.rs#L21-L23)).
@@ -464,7 +464,7 @@ iterates ascending by key, which is what both the encoder and the
 domain-separator computation rely on. A `HashMap` iteration order is
 non-deterministic across compilations and runtimes — `receiptHash` would be
 unstable. Confirmed in [`tlv.rs:87-89`](../packages/codec/src/tlv.rs#L87-L89): "BTreeMap guarantees ascending
-key iteration, so output is deterministic (D-B4)."
+key iteration, so output is deterministic."
 
 ---
 
@@ -766,14 +766,14 @@ enforcement (test).**
 
 - **Byte-stable round-trip.** `decode(encode(invoice))` produces an `Invoice`
   whose re-encode is byte-identical. · Required for `receiptHash` to be a
-  function of the logical invoice, not the encoder run. · 27 golden vectors
+  function of the logical invoice, not the encoder run. · 37 golden vectors
   in `vectors/v4-codec.json` + `tests/parity.test.ts` (TS↔Rust parity gate in
   CI).
 
 - **Deterministic TLV ordering = `BTreeMap`.** Records serialized ascending
   by type. · A `HashMap` would non-deterministically reorder, breaking
   `receiptHash`. · `BTreeMap` enforced at type level ([`tlv.rs:1, 72, 90`](../packages/codec/src/tlv.rs#L1)); comment
-  D-B4 at [`tlv.rs:87-89`](../packages/codec/src/tlv.rs#L87-L89).
+  at [`tlv.rs:87-89`](../packages/codec/src/tlv.rs#L87-L89).
 
 - **No duplicate TLV tags.** Two records with the same type byte → `InvalidData`. ·
   Last-write-wins would create reader-dependent `receiptHash`. · `read_tlv_stream`

@@ -20,7 +20,7 @@
 
 | Change | gzip delta |
 |--------|-----------|
-| U256 widening (ruint, D-B8) | +6 KB |
+| U256 widening (ruint, full BigInt amounts) | +6 KB |
 | T6 decoder strictness gates (4 checks) | +~0.7 KB |
 | R1-R9 intra-codec DRY refactor | ~0 net |
 | Net drift 2026-05-25 → 2026-11-27 (code + dependency bumps; CI vs recorded) | +1,556 B |
@@ -28,7 +28,7 @@
 ## Notes
 
 - **gzip figure vs earlier ~73 KB**: the increase is due to the U256/ruint widening
-  added for full BigInt support (spec §D-B8). ruint brings additional lookup tables
+  added for full BigInt support (amounts need the full 256-bit range). ruint brings additional lookup tables
   and arithmetic paths that add ~6 KB gzip.
 - **No brotli-decompressor row**: Brotli decompression is NOT in the WASM (B-v
   decision, 2026-05-20). The JS shim (`dist/index.js`) imports `brotli-wasm` as a
