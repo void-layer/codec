@@ -52,6 +52,8 @@ jobs:
         working-directory: packages/codec
       - name: Freeze-gate (golden vector oracle check)
         run: pnpm -C packages/codec check-vectors
+      - name: Pack-and-import smoke test (Node entry)
+        run: pnpm -C packages/codec test:pack
       - run: |
           for dir in packages/codec packages/types packages/networks; do
             (cd "$dir" && npm pack --dry-run)
