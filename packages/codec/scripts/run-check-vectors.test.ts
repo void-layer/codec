@@ -7,7 +7,7 @@
  *
  * This test FAILS if any derived vector byte differs from the committed oracle.
  * A failure here means @void-layer/codec output has drifted from the frozen
- * vl/app reference (captured at c658fff). Do NOT suppress — escalate to Kai.
+ * vl/app reference (captured at c658fff). Do NOT suppress — escalate to a maintainer.
  *
  * NEGATIVE TEST: a deliberately mutated single byte also lives here to prove
  * the gate has teeth (see "freeze-gate rejects mutated vector").

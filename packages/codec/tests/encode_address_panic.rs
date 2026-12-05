@@ -1,4 +1,4 @@
-// T2 — WASM panic guard: non-ASCII bytes in hex strings must return Err, never panic.
+// WASM panic guard: non-ASCII bytes in hex strings must return Err, never panic.
 // error.rs contract: "never panic on user input".
 // &str slicing at non-char-boundary panics in Rust; WASM = unrecoverable abort.
 

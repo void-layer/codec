@@ -58,8 +58,8 @@ pub struct InvoiceClient {
 
 /// Canonical invoice data structure (v1 schema, LOCKED).
 ///
-/// All monetary amounts are represented as `String` for BigInt-safe JS boundary
-/// (D-B11). Amounts are in atomic token units (e.g. USDC uses 6 decimals).
+/// All monetary amounts are represented as `String` for BigInt-safe JS boundary.
+/// Amounts are in atomic token units (e.g. USDC uses 6 decimals).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Invoice {
     /// Unique invoice identifier (e.g. "INV-001").

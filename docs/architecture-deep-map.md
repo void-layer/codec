@@ -26,7 +26,7 @@ These six concerns *look* like six layers but the codepath fuses them. The
 map below cuts the fusion back apart so you can hold each concern in your head
 independently, then watch them re-fuse in the two narrative walkthroughs.
 
-The whole codec is ~3,750 LOC of Rust + a tiny ~115 LOC TS shim. Small. The
+The whole codec is ~3,750 LOC of Rust + a thin TS layer (`index.ts` entry, ~54 lines, plus `wire.ts`, ~158 lines). Small. The
 *conceptual* surface is bigger than the code because every byte is contract.
 
 ---
@@ -39,8 +39,8 @@ The whole codec is ~3,750 LOC of Rust + a tiny ~115 LOC TS shim. Small. The
 flowchart LR
     subgraph host["JS host (Node / browser)"]
         invJS["Invoice object<br/>(JS / TS)"]
-        wireEnc["encodeInvoiceWire<br/>src/index.ts"]
-        wireDec["decodeInvoiceWire<br/>src/index.ts"]
+        wireEnc["encodeInvoiceWire<br/>index.ts → wire.ts"]
+        wireDec["decodeInvoiceWire<br/>index.ts → wire.ts"]
         brotli["brotli-wasm<br/>(peerDep)"]
         url["URL #fragment<br/>(base64url)"]
     end
@@ -108,7 +108,7 @@ flowchart LR
 **The five things this diagram is telling you:**
 
 1. **Three languages, three contracts.** Pure Rust (testable in `cargo test`) →
-   thin WASM glue (`wasm.rs`, ~62 LOC) → JS shim (`src/index.ts`, ~115 LOC).
+   thin WASM glue (`wasm.rs`) → JS shim (`src/index.ts` entry, wire logic in `src/wire.ts`).
    `brotli-wasm` is *not* in Rust — it is a JS peerDep, kept above the WASM
    boundary on purpose (see §10).
 2. **The canonical functions are sync.** `encode_invoice_canonical` and
@@ -154,9 +154,9 @@ flowchart LR
 
 **Where it lives:**
 
-- [`packages/codec/src/index.ts`](../packages/codec/src/index.ts) — `encodeInvoiceWire` (L65–80), `decodeInvoiceWire` (L89–114)
-- `COMPRESSED_FLAG = 0x80` mirrored in [`encode/tags.rs:41`](../packages/codec/src/encode/tags.rs#L41) and `index.ts:30`
-- `MAX_DECOMPRESSED_BYTES = 262144` in [`index.ts:41`](../packages/codec/src/index.ts#L41) — decompression-bomb cap
+- [`packages/codec/src/wire.ts`](../packages/codec/src/wire.ts) — `encodeWire` and `decodeWire` (called by `encodeInvoiceWire` / `decodeInvoiceWire` in [`index.ts`](../packages/codec/src/index.ts))
+- `COMPRESSED_FLAG = 0x80` mirrored in `COMPRESSED_FLAG` in [`encode/tags.rs`](../packages/codec/src/encode/tags.rs) and in `wire.ts`
+- `MAX_DECOMPRESSED_BYTES = 262144` in [`wire.ts`](../packages/codec/src/wire.ts) — decompression-bomb cap, enforced by `decompressBounded`
 
 **Why this layer is JS, not Rust:** Phase 2 replan (B-v, 2026-05-20) pulled
 Brotli out of the WASM blob because `brotli-wasm` doubled the gzipped size and
@@ -164,7 +164,7 @@ the codec was hugging the 80 KB cap. Brotli lives in JS, called as a peerDep.
 The Rust side never sees compressed bytes — that is *why* `decode_invoice_canonical`
 explicitly rejects payloads with `COMPRESSED_FLAG` set ([`decode/mod.rs:124-131`](../packages/codec/src/decode/mod.rs#L124-L131)).
 
-**The fallback rule** ([`index.ts:73`](../packages/codec/src/index.ts#L73)): if
+**The fallback rule** (`encodeWire` in [`wire.ts`](../packages/codec/src/wire.ts)): if
 `compressed.length >= body.length`, ship the canonical bytes uncompressed.
 Small payloads do not benefit from Brotli; trying to compress them just
 spends entropy on the header. The wire format encodes this choice in the
@@ -308,8 +308,8 @@ flowchart TB
 - [`invoice.rs:7-14`](../packages/codec/src/invoice.rs#L7-L14) — `InvoiceItem`
 - [`packages/types/src/invoice.ts`](../packages/types/src/invoice.ts) — TS mirror
 
-**Why amounts are `String`, not `u128` or `bigint`:** D-B11 (BigInt boundary
-discipline). The JS `number` type can't represent values above 2^53. USDC at
+**Why amounts are `String`, not `u128` or `bigint`:** keep the JS BigInt boundary
+explicit and lossless. The JS `number` type can't represent values above 2^53. USDC at
 6 decimals overflows that around 9 billion USDC; ETH at 18 decimals overflows
 around 0.01 ETH. Strings cross the JS boundary losslessly via `serde-wasm-bindgen`'s
 `serialize_large_number_types_as_bigints` mode ([`wasm.rs:21-23`](../packages/codec/src/wasm.rs#L21-L23)).
@@ -403,15 +403,11 @@ catches it and errors with `InvalidData("reserved dictionary code byte")`. The
 check uses a `[bool; 256]` lookup table built at compile time — zero per-call
 allocation.
 
-> [!warning]
-> **Doc-comment drift at [`encode/tags.rs:48`](../packages/codec/src/encode/tags.rs#L48)**: the comment says
-> `"Content tags (25) + TLV_DOMAIN_SEPARATOR (31) + TLV_FROM_TAX_ID (35) +
-> TLV_CLIENT_TAX_ID (37) = 28 total"`. But `KNOWN_TAGS` has 26 entries, and the
-> sibling test at L141-147 (`known_tags_cardinality_matches_emitted`) asserts
-> the count matches `ALL_EMITTED_TAGS` (which also has 26). The comment was
-> last updated to mention `FROM_TAX_ID`/`CLIENT_TAX_ID` but the arithmetic
-> wasn't recomputed. Real total: 23 content + 1 domain sep + 2 tax-id = 26.
-> Cosmetic, but a reader-confusion trap.
+> [!info]
+> **Tag count**: `KNOWN_TAGS` in [`encode/tags.rs`](../packages/codec/src/encode/tags.rs) has 26 entries
+> (23 content + domain separator 31 + tax ids 35 and 37), and the sibling test
+> (`known_tags_cardinality_matches_emitted`) asserts the count matches
+> `ALL_EMITTED_TAGS`. The doc-comment above `KNOWN_TAGS` now says 26 total.
 
 ---
 
@@ -437,14 +433,14 @@ flowchart TB
 - [`encode/fields.rs:42-44`](../packages/codec/src/encode/fields.rs#L42-L44) — encode-side wrapper (delegates to `crate::canonical`)
 - [`decode/canonical.rs:9-18`](../packages/codec/src/decode/canonical.rs#L9-L18) — `verify_domain_separator`
 
-**Why the prefix exists** (`VOIDPAY_INVOICE_V1`): cross-domain collision
-resistance. If a user signed bytes that *happened* to start with a valid TLV
-record but were intended for a different protocol, a fee-less prefix would
-let an attacker claim those bytes were a void-layer invoice. The 18-byte
-ASCII prefix means no other protocol-domain hash collides — keccak256 over
-"VOIDPAY_INVOICE_V1 || X" is computationally distinct from keccak256 over
-"X" alone. The semver suffix `V1` lets v2 use a different prefix without
-breaking v1 hashes.
+**Why the prefix exists** (`VOIDPAY_INVOICE_V1`): it domain-separates the type-31 value
+from other keccak256 uses, so the separator of an invoice is computationally distinct
+from a keccak256 over the bare records. The prefix applies **only inside the type-31
+value**. The content hash that serves as the ERC-3009 nonce, `compute_content_hash`, is a
+bare `keccak256(canonical_bytes)` with no prefix. The semver suffix `V1` lets v2 use a
+different separator prefix without breaking v1 hashes. Neither value is a signature:
+there is no key, so both only detect accidental corruption and prove nothing about who
+created the invoice.
 
 **Why type 31 is excluded from its own input** ([`canonical.rs:25-27`](../packages/codec/src/canonical.rs#L25-L27)): if it
 weren't, the hash would be recursive — you'd need the hash to compute the
@@ -463,7 +459,7 @@ iterates ascending by key, which is what both the encoder and the
 domain-separator computation rely on. A `HashMap` iteration order is
 non-deterministic across compilations and runtimes — `receiptHash` would be
 unstable. Confirmed in [`tlv.rs:87-89`](../packages/codec/src/tlv.rs#L87-L89): "BTreeMap guarantees ascending
-key iteration, so output is deterministic (D-B4)."
+key iteration, so output is deterministic."
 
 ---
 
@@ -476,7 +472,7 @@ key iteration, so output is deterministic (D-B4)."
 sequenceDiagram
     autonumber
     participant Caller as JS host
-    participant Wire as index.ts<br/>encodeInvoiceWire
+    participant Wire as index.ts → wire.ts<br/>encodeInvoiceWire
     participant WBind as wasm.rs<br/>encode_invoice_canonical_js
     participant Enc as encode/mod.rs<br/>encode_invoice_canonical
     participant Field as encode/fields.rs<br/>pack_items
@@ -542,8 +538,8 @@ sequenceDiagram
 | 22 | `MAX_TLV_COUNT = 64` not exceeded | `encode/mod.rs:197-203` |
 | 22 | every value ≤ `MAX_VALUE_SIZE = 4096` | `encode/mod.rs:204-212` |
 | 23 | output starts `0x56 0x01` followed by COUNT | `encode/mod.rs:216-219` |
-| 24 | Brotli quality always 11 | `index.ts:71` |
-| 25 | fallback to canonical when Brotli would expand | `index.ts:73` |
+| 24 | Brotli quality always 11 | `wire.ts` (`encodeWire`) |
+| 25 | fallback to canonical when Brotli would expand | `wire.ts` (`encodeWire`) |
 
 **Things to notice:**
 
@@ -569,7 +565,7 @@ sequenceDiagram
 sequenceDiagram
     autonumber
     participant Caller as JS host
-    participant Wire as index.ts<br/>decodeInvoiceWire
+    participant Wire as index.ts → wire.ts<br/>decodeInvoiceWire
     participant Brotli as brotli-wasm
     participant WBind as wasm.rs<br/>decode_invoice_canonical_js
     participant Dec as decode/mod.rs<br/>decode_invoice_canonical
@@ -601,8 +597,8 @@ sequenceDiagram
     TLV-->>Dec: BTreeMap (rejects duplicate tags + non-canonical varints + truncation)
     Dec->>Dec: map.len() != COUNT → Truncated
     Dec->>Dec: any value > MAX_VALUE_SIZE → Overflow
-    Note over Dec: --- GATE 4: tag closed-set ---
-    Dec->>Dec: for each tag: ∉ KNOWN_TAGS → UnknownExtension
+    Note over Dec: --- GATE 4: unknown even tags ---
+    Dec->>Dec: for each tag ∉ KNOWN_TAGS: even → UnknownExtension, odd → ignored (bytes stay in the map for the separator)
     Note over Dec: --- GATE 5: domain separator ---
     Dec->>Dec: salt.len() != 16 → ChecksumMismatch
     Dec->>Canon: compute_domain_separator(&records)
@@ -637,8 +633,8 @@ was read with exactly one interpretation" depends on **all five** firing:
 | 1: MAGIC | wrong first byte / empty | `BadMagic` | Disambiguates from any other URL-fragment encoded payload |
 | 2: VERSION + flag | unsupported version, compressed bytes here | `UnsupportedVersion` / `InvalidData` | Forces JS shim to decompress first; reserves the high bit semantically |
 | 3: structural | duplicate tag, non-canonical varint, count mismatch, oversized values | `InvalidData` / `Overflow` / `Truncated` | Prevents two byte-different inputs from decoding to the same `Invoice` |
-| 4: closed tag set | tag ∉ `KNOWN_TAGS` (v1 has 26 known) | `UnknownExtension` | v1 schema is LOCKED — an unknown tag means a v2 reader would see fields v1 silently dropped, breaking `receiptHash` |
-| 5: domain separator | salt ≠ 16 bytes, stored hash ≠ computed | `ChecksumMismatch` | Catches every other class of tampering (including a tag that survives gates 3+4 but had its value mutated) |
+| 4: unknown even tags | even tag ∉ `KNOWN_TAGS` (v1 has 26 known); unknown odd tags are ignored | `UnknownExtension` | An even tag is a mandatory schema change this decoder cannot understand. Unknown odd tags are optional: ignored, bytes kept only for the domain separator, and the invoice must not be re-encoded (the tag would be dropped, changing `receiptHash`) |
+| 5: domain separator | salt ≠ 16 bytes, stored hash ≠ computed | `ChecksumMismatch` | Detects accidental corruption (a value mutated after the separator was computed). It is **not** authentication: the separator is an unkeyed keccak256, so anyone can recompute a valid one for arbitrary records (see `SECURITY.md`, "Integrity vs authenticity") |
 
 **Why salt-length check before domain-separator verification** ([`decode/mod.rs:175-178`](../packages/codec/src/decode/mod.rs#L175-L178)):
 the domain separator is computed over the whole record map including salt. If
@@ -684,8 +680,8 @@ this class of input impossible.
 | [`wasm.rs:32`](../packages/codec/src/wasm.rs#L32) | `encode_invoice_canonical_js` | JS-facing `encodeInvoiceCanonical` | `index.ts` |
 | [`wasm.rs:42`](../packages/codec/src/wasm.rs#L42) | `decode_invoice_canonical_js` | JS-facing `decodeInvoiceCanonical` | `index.ts` |
 | [`wasm.rs:56`](../packages/codec/src/wasm.rs#L56) | `receipt_hash_js` | JS-facing `receiptHash` | `index.ts` |
-| `index.ts:65` | `encodeInvoiceWire` | async wrapper: canonical → Brotli → wire | npm consumers |
-| `index.ts:89` | `decodeInvoiceWire` | async wrapper: wire → Brotli → canonical | npm consumers |
+| `index.ts` → `wire.ts` `encodeWire` | `encodeInvoiceWire` | async wrapper: canonical → Brotli → wire | npm consumers |
+| `index.ts` → `wire.ts` `decodeWire` | `decodeInvoiceWire` | async wrapper: wire → Brotli → canonical | npm consumers |
 
 ### 5.2 Encode side
 
@@ -765,24 +761,24 @@ enforcement (test).**
 
 - **Byte-stable round-trip.** `decode(encode(invoice))` produces an `Invoice`
   whose re-encode is byte-identical. · Required for `receiptHash` to be a
-  function of the logical invoice, not the encoder run. · 27 golden vectors
+  function of the logical invoice, not the encoder run. · 37 golden vectors
   in `vectors/v4-codec.json` + `tests/parity.test.ts` (TS↔Rust parity gate in
   CI).
 
 - **Deterministic TLV ordering = `BTreeMap`.** Records serialized ascending
   by type. · A `HashMap` would non-deterministically reorder, breaking
   `receiptHash`. · `BTreeMap` enforced at type level ([`tlv.rs:1, 72, 90`](../packages/codec/src/tlv.rs#L1)); comment
-  D-B4 at [`tlv.rs:87-89`](../packages/codec/src/tlv.rs#L87-L89).
+  at [`tlv.rs:87-89`](../packages/codec/src/tlv.rs#L87-L89).
 
 - **No duplicate TLV tags.** Two records with the same type byte → `InvalidData`. ·
   Last-write-wins would create reader-dependent `receiptHash`. · `read_tlv_stream`
   [`tlv.rs:77-79`](../packages/codec/src/tlv.rs#L77-L79). Vector: `malformed-duplicate-tlv-tag` (vectors L last block).
 
-- **No unknown tags in v1.** Tag ∉ `KNOWN_TAGS` (26 entries) → `UnknownExtension`. ·
-  v1 is closed-set; a tag a v2 reader would interpret would break `receiptHash`. ·
-  `decode/mod.rs:169-173`. Tests: `all_emitted_tags_are_in_known_tags`,
-  `known_tags_cardinality_matches_emitted` ([`encode/tags.rs:118, 138`](../packages/codec/src/encode/tags.rs#L118)). Vector:
-  `malformed-unknown-tlv-tag`, `malformed-unknown-content-tag`.
+- **Unknown even tags are rejected; unknown odd tags are ignored.** Even tag ∉ `KNOWN_TAGS` (26 entries) → `UnknownExtension`; odd tag ∉ `KNOWN_TAGS` → ignored, bytes kept only for the domain separator, never re-encode. ·
+  An even tag is a mandatory schema change the decoder cannot skip; an odd tag is optional, and re-encoding it away would change `receiptHash`. ·
+  `decode_invoice_canonical` (the loop over `records.keys()` in `decode/mod.rs`). Tests: `all_emitted_tags_are_in_known_tags`,
+  `known_tags_cardinality_matches_emitted` in `encode/tags.rs`. Vectors:
+  `decode_unknown_even_tag_rejected`, `decode_unknown_odd_tag_ignored`, `decode_unknown_odd_tag_in_full_invoice`.
 
 - **Canonical LEB128 only.** Trailing `0x80 0x00` pattern (continuation byte
   followed by terminal zero) rejected. · Two valid encodings of the same value
@@ -855,7 +851,7 @@ enforcement (test).**
 
 - **`MAX_DECOMPRESSED_BYTES = 262144` (256 KB).** Decompression-bomb cap. ·
   A 1 KB Brotli payload can expand to hundreds of MB and OOM the client. · 
-  `index.ts:41` + check at `:101-106`. Equal to `MAX_TLV_COUNT * MAX_VALUE_SIZE`
+  `MAX_DECOMPRESSED_BYTES` and `decompressBounded` in `wire.ts`. Equal to `MAX_TLV_COUNT * MAX_VALUE_SIZE`
   so any valid canonical payload fits.
 
 - **`apply_dict` rejects reserved bytes in input.** A user typing a literal
@@ -863,10 +859,11 @@ enforcement (test).**
   expand it to "Invoice" and corrupt round-trip. ·
   `encode/dict.rs:54-64` + compile-time `DICT_CODE_SET`.
 
-- **Even/odd TLV extensibility (v2+).** Even types = required for understanding
-  payment; odd types = optional metadata. · BOLT12 import for future schema
-  evolution. v1 is **strictly closed**. · See `architecture-overview.md` L92
-  + `contributing-tlv-registry.md`.
+- **Even/odd TLV extensibility (active in v1).** Even types = required for understanding
+  payment, unknown ones rejected; odd types = optional metadata, unknown ones
+  ignored and never re-encoded. · BOLT12 rule for schema evolution. · See
+  `architecture-overview.md` (decode flow) + `contributing-tlv-registry.md`
+  + `packages/codec/docs/tlv-type-ranges.md`.
 
 - **`COMPRESSED_FLAG` on input to canonical decode = reject.** Forces JS shim
   to decompress first; canonical-decode is the identity boundary. ·
@@ -891,10 +888,10 @@ A jump-index for typical maintenance / debugging questions.
 | Add a new app-text pattern | [`encode/dict.rs:17`](../packages/codec/src/encode/dict.rs#L17) — insert preserving length-descending order. Also update [`dict/app.rs:13`](../packages/codec/src/dict/app.rs#L13) and `V1_APP_DICT_ENTRIES` ([`dict/mod.rs:30`](../packages/codec/src/dict/mod.rs#L30)) and `APP_DICT_HASH`. | §2.5 (why 3 copies); `dict/mod.rs:12-26` |
 | Debug a decode error | [`decode/mod.rs:114`](../packages/codec/src/decode/mod.rs#L114). Walk down the 5 gates in §4. Errors carry context strings — match the substring against `error.rs` to find which gate fired. | `error.rs`; vectors `malformed-*` cases |
 | Understand domain-separator behavior | [`canonical.rs:19-34`](../packages/codec/src/canonical.rs#L19-L34). 14 lines. The prefix bytes + key-ordered TLV serialization + keccak256 — that's the whole spec. | §2.6 + §6 (semver-lock invariant) |
-| Add a new optional TLV (Phase 3+, v2-additive) | Pick an odd-type byte ≥ 39 (after current `TLV_CLIENT_TAX_ID = 37`). Update `KNOWN_TAGS` ([`encode/tags.rs:49`](../packages/codec/src/encode/tags.rs#L49)) + `ALL_EMITTED_TAGS` (`:87`). Add encode logic in [`encode/mod.rs:134-191`](../packages/codec/src/encode/mod.rs#L134-L191) optional block + decode logic in [`decode/mod.rs:269-281`](../packages/codec/src/decode/mod.rs#L269-L281) via `read_optional`. Bump schema version. | `contributing-tlv-registry.md`; §6 (even/odd rule) |
+| Add a new optional TLV (Phase 3+, v2-additive) | Pick a free odd tag from the unallocated list in `packages/codec/docs/tlv-type-ranges.md` (not just the next number: 27, 29, 33, 39 and 253 are reserved by the deployed v1 codec). Update `KNOWN_TAGS` ([`encode/tags.rs:49`](../packages/codec/src/encode/tags.rs#L49)) + `ALL_EMITTED_TAGS` (`:87`). Add encode logic in [`encode/mod.rs:134-191`](../packages/codec/src/encode/mod.rs#L134-L191) optional block + decode logic in [`decode/mod.rs:269-281`](../packages/codec/src/decode/mod.rs#L269-L281) via `read_optional`. Bump schema version. | `contributing-tlv-registry.md`; §6 (even/odd rule) |
 | Change a limit | [`limits.rs`](../packages/codec/src/limits.rs) — single source. Both sides import from here, so changing one constant updates both. CHECK: that the new value doesn't violate downstream expectations (e.g. `MAX_TLV_COUNT > 64` would overflow the `u8` COUNT byte). | §2.2 (COUNT byte) |
 | Add a new error variant | [`error.rs:11`](../packages/codec/src/error.rs#L11) — append a new `#[derive(Error)]` variant. WARNING: the `#[error("...")]` display strings are a **semver-locked public contract** (parity tests match on substrings). | `REGISTRY.md` Breaking-change policy |
-| Update Brotli config | [`index.ts:71`](../packages/codec/src/index.ts#L71) — `quality: 11`. Changing it is breaking for anyone relying on byte-exact wire output (mitigated by `roundtrip` only requiring canonical bytes match). The codec already declines compression when it would expand (`:73`). | §2.1 |
+| Update Brotli config | `encodeWire` in [`wire.ts`](../packages/codec/src/wire.ts) — `quality: 11`. Changing it is breaking for anyone relying on byte-exact wire output (mitigated by `roundtrip` only requiring canonical bytes match). The codec already declines compression when it would expand (same function). | §2.1 |
 | Audit decoder strictness | `decode/mod.rs` top→bottom (314 lines). Then `decode/tests.rs` (519 lines of adversarial cases). Then the `malformed-*` golden vectors in `vectors/v4-codec.json`. | §4 |
 | Understand TS↔Rust parity | The vector pipeline: `cargo test` validates Rust against `vectors/v4-codec.json`; `pnpm test` validates the JS shim against the same file. CI gate `vector-parity` runs both. | `.github/workflows/ci.yml` |
 | Hot-path optimize | The encode path is allocation-heavy by design (every `String` copies). The likely wins live in `apply_dict` (currently does `text.replace` per pattern = N passes) and `pack_items` (per-item `Vec` allocation). DO NOT touch `BTreeMap` ordering. | §2.5 dict; §2.3 TLV |
@@ -906,9 +903,9 @@ A jump-index for typical maintenance / debugging questions.
 These are loose ends I noticed while writing this map. Kai may already know
 some of them — flagging in case any are worth a follow-up issue.
 
-> [!warning]
-> **`tags.rs:48` arithmetic doc-comment is wrong.** Says "28 total" but the
-> actual count is 26. Already flagged in §2.5. Pure cosmetic.
+> [!info]
+> **Tag count is 26**, as in `KNOWN_TAGS` in `src/encode/tags.rs` (the earlier
+> "28 total" in the doc-comment was wrong and is fixed). See §2.5.
 
 > [!info]
 > **`encode/dict.rs:17` `APP_DICT_ENTRIES` is `pub(crate)`** and reused by
@@ -942,10 +939,10 @@ some of them — flagging in case any are worth a follow-up issue.
 > downstream consumers.
 
 > [!info]
-> **`MAX_DECOMPRESSED_BYTES = 262144` lives in `index.ts` only.** The Rust
+> **`MAX_DECOMPRESSED_BYTES = 262144` lives in `wire.ts` only.** The Rust
 > side does not enforce it because it never sees compressed bytes. If a third
 > party writes their own JS shim (e.g. wrapping the WASM bindings from
-> Python), they need to re-implement this guard. The comment at `index.ts:36-40`
+> Python), they need to re-implement this guard. The comment above the constant in `wire.ts`
 > states this clearly; worth surfacing in `SECURITY.md` cross-reference.
 
 > [!info]
@@ -961,7 +958,7 @@ some of them — flagging in case any are worth a follow-up issue.
 
 - **High-level overview** (the "executive summary" version): [`architecture-overview.md`](./architecture-overview.md)
 - **Spatial canvas** (panel layout for non-linear browsing): [`architecture.canvas`](./architecture.canvas)
-- **TLV type registry** (allocation process for new tags): [`contributing-tlv-registry.md`](./contributing-tlv-registry.md), [`../packages/codec/REGISTRY.md`](../packages/codec/REGISTRY.md)
+- **TLV type registry** (allocation table and process for new tags): [`tlv-type-ranges.md`](../packages/codec/docs/tlv-type-ranges.md), [`contributing-tlv-registry.md`](./contributing-tlv-registry.md), [`../packages/codec/REGISTRY.md`](../packages/codec/REGISTRY.md)
 - **Bundle budget** (the 80 KB / 200 KB hard caps): [`../packages/codec/docs/bundle-budget.md`](../packages/codec/docs/bundle-budget.md)
 - **Security**: [`../SECURITY.md`](../SECURITY.md) — decoder strictness threat model
 - **Golden vectors** (27 canonical + malformed test inputs): [`../packages/codec/vectors/v4-codec.json`](../packages/codec/vectors/v4-codec.json), [`../packages/codec/docs/golden-vectors.md`](../packages/codec/docs/golden-vectors.md)

@@ -76,7 +76,7 @@ fn g10_write_quantity_zero_encodes_as_two_zeros() {
 }
 
 // ---------------------------------------------------------------------------
-// G-11: write_quantity(0.1234567891) — >9 decimals rejected (T5 fix)
+// G-11: write_quantity(0.1234567891) — >9 decimals rejected
 // ---------------------------------------------------------------------------
 
 #[test]

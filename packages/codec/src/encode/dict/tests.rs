@@ -41,7 +41,7 @@ fn apply_dict_no_match_passthrough() {
     assert_eq!(result, b"Hello world");
 }
 
-// --- R3: dict control-byte injection ---
+// --- dict control-byte injection ---
 
 /// A field value containing raw byte 0x06 ("Invoice" dict code) must be
 /// rejected. Old code let it pass through apply_dict unchanged, then

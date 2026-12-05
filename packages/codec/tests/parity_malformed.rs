@@ -1,4 +1,4 @@
-//! Golden-vector malformed parity — Rust surface (T-P2-13).
+//! Golden-vector malformed parity — Rust surface.
 //!
 //! Asserts malformed vectors produce the expected CodecError variant on decode or encode.
 
@@ -95,10 +95,10 @@ fn parity_malformed_encode_input_over_u256() {
     );
 }
 
-/// Y1 forward-compat: a full invoice wire that embeds unknown odd TLV tag 39 must decode
+/// Forward-compat: a full invoice wire that embeds unknown odd TLV tag 39 must decode
 /// successfully. The domain separator is computed over all TLV bytes including the odd-tag
 /// bytes (excluding type 31). Tag 39 is silently ignored; all invoice fields are intact.
-/// Decision: codec-bolt12-odd-even-forward-compat (P1 fix, re-derived 2026-05-26).
+/// Rule: BOLT-12 odd/even (see docs/tlv-type-ranges.md).
 #[test]
 fn parity_y1_odd_tag_in_full_invoice_decodes_successfully() {
     let file = load_vectors();
