@@ -93,7 +93,7 @@ the reason in their `expected_error`; `tests/parity.test.ts` asserts the error a
 produced (`STALE_MALFORMED`). The JSON holds 38 entries: `malformed-unknown-content-tag`
 appears twice (frozen duplicate, allowlisted) and is counted once above.
 `malformed-unknown-even-content-tag` (appended last) is the same payload with an EVEN
-unknown tag 254 (`fe 01`, experimental range 128-255, never allocated), expected
+unknown tag 254 (`fe`, experimental range 128-255, never allocated), expected
 `UnknownExtension`.
 
 | # | Name | Category | wire compressed |
