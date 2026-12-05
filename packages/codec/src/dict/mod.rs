@@ -87,27 +87,19 @@ mod tests {
 
     #[test]
     fn app_dict_locked() {
-        // Honor VOID_DICT_OVERRIDE=1 env var to skip the assert (D-B6).
-        if std::env::var("VOID_DICT_OVERRIDE").as_deref() == Ok("1") {
-            return;
-        }
         let actual = hash_app_dict();
         assert_eq!(
             actual, APP_DICT_HASH,
-            "Dictionary changed! Refusing unless VOID_DICT_OVERRIDE=1.\nActual hash: {actual}"
+            "Dictionary changed! Update the lock hash deliberately.\nActual hash: {actual}"
         );
     }
 
     #[test]
     fn chain_dict_locked() {
-        // Honor VOID_DICT_OVERRIDE=1 env var to skip the assert (D-B6).
-        if std::env::var("VOID_DICT_OVERRIDE").as_deref() == Ok("1") {
-            return;
-        }
         let actual = hash_chain_dict();
         assert_eq!(
             actual, CHAIN_DICT_HASH,
-            "Dictionary changed! Refusing unless VOID_DICT_OVERRIDE=1.\nActual hash: {actual}"
+            "Dictionary changed! Update the lock hash deliberately.\nActual hash: {actual}"
         );
     }
 

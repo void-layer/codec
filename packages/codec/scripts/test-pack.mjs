@@ -15,7 +15,7 @@
  */
 
 import { execSync, execFileSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
@@ -32,7 +32,12 @@ execSync('pnpm pack', {
   cwd: PACKAGE_DIR,
   stdio: 'inherit',
 })
-const tarballName = 'void-layer-codec-0.1.0.tgz'
+const pkg = JSON.parse(readFileSync(join(PACKAGE_DIR, 'package.json'), 'utf8'))
+// pnpm pack names the tarball <scope>-<name>-<version>.tgz
+const tarballName = `${pkg.name.replace('@', '').replace('/', '-')}-${pkg.version}.tgz`
+const corpus = JSON.parse(readFileSync(join(PACKAGE_DIR, 'vectors', 'corpus.json'), 'utf8'))
+const compressedEntry = corpus.entries.find((e) => e.compressed)
+if (!compressedEntry) throw new Error('corpus.json has no compressed entry')
 const tarballPath = join(PACKAGE_DIR, tarballName)
 console.log(`    tarball: ${tarballName}`)
 
@@ -64,6 +69,8 @@ execSync('pnpm install --no-frozen-lockfile 2>&1', {
 console.log('\n[3] Running Node ESM import + encode→decode round-trip ...')
 
 const smokeScript = /* js */ `
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { encodeInvoiceWire, decodeInvoiceWire, encodeInvoiceCanonical, decodeInvoiceCanonical } from '@void-layer/codec';
 
 const invoice = {
@@ -98,6 +105,23 @@ const wireDecoded = await decodeInvoiceWire(wireBytes);
 if (wireDecoded.invoice_id !== 'B2-SMOKE') throw new Error('wire round-trip invoice_id mismatch: ' + wireDecoded.invoice_id);
 if (wireDecoded.currency !== 'USDC') throw new Error('wire round-trip currency mismatch');
 console.log('  wire round-trip: OK');
+
+// Compressed corpus vector (brotli path of the Node entry)
+const entry = ${JSON.stringify(compressedEntry)};
+const compressedDecoded = await decodeInvoiceWire(Uint8Array.from(Buffer.from(entry.wire_hex, 'hex')));
+assert.deepEqual(compressedDecoded, entry.decoded);
+console.log('  compressed vector decode: OK');
+
+// Decompression bomb must be rejected, not materialised
+// The ESM entry of brotli-wasm targets browsers (fetch); the CJS entry is the Node build.
+const brotli = createRequire(import.meta.url)('brotli-wasm');
+const bombBody = brotli.compress(new Uint8Array(1 << 20), { quality: 5 });
+const bomb = new Uint8Array(2 + bombBody.length);
+bomb[0] = 0x56;
+bomb[1] = 0x01 | 0x80;
+bomb.set(bombBody, 2);
+await assert.rejects(() => decodeInvoiceWire(bomb), /MAX_DECOMPRESSED_BYTES/);
+console.log('  decompression bomb rejected: OK');
 
 console.log('');
 console.log('B2 SMOKE PASS');

@@ -35,7 +35,7 @@ fn empty_value_record_roundtrip() {
 
     let (decoded, consumed) = read_tlv(&buf, 0).unwrap();
     assert_eq!(decoded.tlv_type, 0xFF);
-    assert_eq!(decoded.value, vec![]);
+    assert_eq!(decoded.value, Vec::<u8>::new());
     assert_eq!(consumed, 2);
 }
 
@@ -181,7 +181,7 @@ fn truncated_mid_stream_surfaces_error() {
     );
 }
 
-// --- R2: u64→usize TLV length truncation guard ---
+// --- u64→usize TLV length truncation guard ---
 
 /// A TLV length prefix of 0x1_0000_0064 (> 4096 MAX_VALUE_SIZE) must be
 /// rejected before the u64→usize cast. On wasm32, the cast would truncate
@@ -219,7 +219,7 @@ fn r2_tlv_length_just_above_max_value_size_errors() {
     );
 }
 
-// --- Y2: strict-monotone TLV ordering (codec-bolt12-strict-monotone-decode) ---
+// --- strict-monotone TLV ordering ---
 
 /// A TLV stream with tags in non-monotone order [5, 3, 7] must be rejected.
 /// Pre-fix: BTreeMap silently re-orders, accepting the malformed stream.

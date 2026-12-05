@@ -90,52 +90,45 @@ const json = JSON.parse(fs.readFileSync(VECTORS_PATH, 'utf-8')) as {
 // per BOLT-12 odd-ignore and strict-monotone rules; verified by DECODER tests only).
 const nonMalformed = json.vectors.filter(
   (v) =>
-    v.canonical_hex &&
-    v.decoded &&
-    !v.diagnostic?.startsWith('malformed') &&
-    v.roundtrip !== false,
+    v.canonical_hex && v.decoded && !v.diagnostic?.startsWith('malformed') && v.roundtrip !== false,
 )
 
-test(
-  `vl/app provenance: all ${nonMalformed.length} non-malformed vectors match vl/app TS encoder (sha=${json.captured_from_vl_app_sha})`,
-  async () => {
-    const mismatches: string[] = []
+test(`vl/app provenance: all ${nonMalformed.length} non-malformed vectors match vl/app TS encoder (sha=${json.captured_from_vl_app_sha})`, async () => {
+  const mismatches: string[] = []
 
-    for (const v of nonMalformed) {
-      const d = v.decoded!
-      const salt = hexToBytes(d['salt'] as string)
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const invoice = vectorDecodedToInvoice(d) as any
+  for (const v of nonMalformed) {
+    const d = v.decoded!
+    const salt = hexToBytes(d['salt'] as string)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const invoice = vectorDecodedToInvoice(d) as any
 
-      const wireB64 = await encodeInvoice(invoice, salt)
-      const wireBytes = decodeBase64url(wireB64)
-      const wire_hex = toHex(wireBytes)
-      const canonicalBytes = await decompressPayload(wireBytes)
-      const canonical_hex = toHex(canonicalBytes)
+    const wireB64 = await encodeInvoice(invoice, salt)
+    const wireBytes = decodeBase64url(wireB64)
+    const wire_hex = toHex(wireBytes)
+    const canonicalBytes = await decompressPayload(wireBytes)
+    const canonical_hex = toHex(canonicalBytes)
 
-      if (canonical_hex !== v.canonical_hex) {
-        mismatches.push(
-          `CANONICAL_MISMATCH vector=${v.name}\n` +
-            `  committed: ${v.canonical_hex}\n` +
-            `  derived:   ${canonical_hex}`,
-        )
-      }
-      if (wire_hex !== v.wire_hex) {
-        mismatches.push(
-          `WIRE_MISMATCH vector=${v.name}\n` +
-            `  committed: ${v.wire_hex}\n` +
-            `  derived:   ${wire_hex}`,
-        )
-      }
-    }
-
-    if (mismatches.length > 0) {
-      throw new Error(
-        `[vl/app provenance] ${mismatches.length} mismatch(es) — committed hex ≠ vl/app TS output:\n\n` +
-          mismatches.join('\n\n') +
-          '\n\nProvenance stamp is INVALID — escalate to Kai before committing.',
+    if (canonical_hex !== v.canonical_hex) {
+      mismatches.push(
+        `CANONICAL_MISMATCH vector=${v.name}\n` +
+          `  committed: ${v.canonical_hex}\n` +
+          `  derived:   ${canonical_hex}`,
       )
     }
-  },
-  120_000,
-)
+    if (wire_hex !== v.wire_hex) {
+      mismatches.push(
+        `WIRE_MISMATCH vector=${v.name}\n` +
+          `  committed: ${v.wire_hex}\n` +
+          `  derived:   ${wire_hex}`,
+      )
+    }
+  }
+
+  if (mismatches.length > 0) {
+    throw new Error(
+      `[vl/app provenance] ${mismatches.length} mismatch(es) — committed hex ≠ vl/app TS output:\n\n` +
+        mismatches.join('\n\n') +
+        '\n\nProvenance stamp is INVALID — escalate to Kai before committing.',
+    )
+  }
+}, 120_000)

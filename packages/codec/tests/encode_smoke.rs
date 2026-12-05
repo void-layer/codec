@@ -1,5 +1,5 @@
 //! Unit smoke tests: canonical encode + decode + error paths.
-//! Derived from codec_smoke.rs unit section (T-P2-8 revised).
+//! Derived from codec_smoke.rs unit section .
 
 #![cfg(not(target_arch = "wasm32"))]
 
@@ -96,7 +96,7 @@ fn full_invoice() -> Invoice {
 }
 
 // ---------------------------------------------------------------------------
-// Unit 2 — T-P2-8 (revised): canonical encode + decode
+// Unit 2 — canonical encode + decode
 // ---------------------------------------------------------------------------
 
 #[test]

@@ -1,17 +1,16 @@
 /**
  * Golden vector generator — @void-layer/codec v4-codec.json
  *
- * Produces the starter set of canonical golden vectors per spec §D-R6.1 and
- * plan-phase2c §T-P2-12 (C2 amendment: TypeScript generator, not Rust bin).
+ * Produces the starter set of canonical golden vectors (TypeScript generator, not a Rust bin).
  *
  * Run (from packages/codec root):
  *   pnpm generate-vectors
  *
  * Imports canonical encode/decode from the nodejs-target pkg-node/ (synchronous
  * CJS-style — no Vite plugin required). Wire encode/decode mirrors the JS shim
- * in src/index.ts using the same brotli-wasm peerDep.
+ * in src/wire.ts using the same brotli-wasm peerDep.
  *
- * C4 amendment: wire_hex == canonical_hex when Brotli would expand the payload
+ * wire_hex == canonical_hex when Brotli would expand the payload
  * (small invoices). Each non-malformed vector carries both hex fields regardless.
  */
 
@@ -36,10 +35,7 @@ type Vector = NonMalformedVector | MalformedVector
 // ---------------------------------------------------------------------------
 
 async function main(): Promise<void> {
-  const vectors: Vector[] = [
-    ...(await buildAllVectors()),
-    ...(await demoinvoiceVectors()),
-  ]
+  const vectors: Vector[] = [...(await buildAllVectors()), ...(await demoinvoiceVectors())]
 
   // ---------------------------------------------------------------------------
   // Write output

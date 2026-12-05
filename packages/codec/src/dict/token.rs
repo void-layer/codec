@@ -1,5 +1,5 @@
 //! Token address ↔ TLV dict code mapping. Single source of truth for encode + decode.
-//! Locked at codec v1.0 (per Constitution IV — append-only forever).
+//! Locked at codec v1.0 (append-only forever: old URLs must decode forever).
 //! Layout: (code, lowercase_address) — iterate for either direction.
 //!
 //! # WETH cross-chain asymmetry
@@ -51,13 +51,10 @@ mod tests {
 
     #[test]
     fn token_dict_locked() {
-        if std::env::var("VOID_DICT_OVERRIDE").as_deref() == Ok("1") {
-            return;
-        }
         let actual = hash_token_dict();
         assert_eq!(
             actual, TOKEN_DICT_HASH,
-            "TOKEN_DICT changed! Refusing unless VOID_DICT_OVERRIDE=1.\nActual hash: {actual}"
+            "TOKEN_DICT changed! Update the lock hash deliberately.\nActual hash: {actual}"
         );
     }
 

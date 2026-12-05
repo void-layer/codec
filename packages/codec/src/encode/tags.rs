@@ -1,7 +1,7 @@
-// TLV type registry constants mirror tlv-map.ts TlvType enum.
+// TLV type registry constants mirror the TlvType enum of the deployed TypeScript codec.
 
 // ---------------------------------------------------------------------------
-// TLV type numbers (mirrors tlv-map.ts TlvType)
+// TLV type numbers (mirrors the TypeScript TlvType enum)
 // ---------------------------------------------------------------------------
 
 // Optional (odd) types
@@ -76,7 +76,7 @@ pub(crate) const KNOWN_TAGS: &[u8] = &[
 ];
 
 // ---------------------------------------------------------------------------
-// T7 tag-contract tests — KNOWN_TAGS must cover all encoder-emitted tags
+// Tag-contract tests — KNOWN_TAGS must cover all encoder-emitted tags
 // ---------------------------------------------------------------------------
 
 #[cfg(test)]
@@ -117,13 +117,24 @@ mod tests {
     /// Prevents adding a TLV_* constant without updating the decoder's accept-set.
     #[test]
     fn all_emitted_tags_are_in_known_tags() {
-        for &tag in ALL_EMITTED_TAGS {
+        assert_emitted_tags_known(ALL_EMITTED_TAGS, KNOWN_TAGS);
+    }
+
+    fn assert_emitted_tags_known(emitted: &[u8], known: &[u8]) {
+        for &tag in emitted {
             assert!(
-                KNOWN_TAGS.contains(&tag),
+                known.contains(&tag),
                 "TLV tag {tag} is emitted by the encoder but missing from KNOWN_TAGS — \
                  the decoder would reject all payloads using this tag"
             );
         }
+    }
+
+    /// The contract check must actually fail when an emitted tag is not registered.
+    #[test]
+    #[should_panic(expected = "missing from KNOWN_TAGS")]
+    fn emitted_tag_missing_from_known_tags_is_detected() {
+        assert_emitted_tags_known(&[TLV_TOKEN_ADDRESS, 99], &[TLV_TOKEN_ADDRESS]);
     }
 
     /// KNOWN_TAGS must not contain duplicates.

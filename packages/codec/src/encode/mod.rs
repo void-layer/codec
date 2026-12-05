@@ -39,7 +39,7 @@ pub(crate) use tags::{
 // Public API
 // ---------------------------------------------------------------------------
 
-/// Encode an [`Invoice`] to canonical pre-compression bytes (payment identity).
+/// Encode an `Invoice` to canonical pre-compression bytes (payment identity).
 ///
 /// The output is the raw TLV binary: `[MAGIC][VERSION][COUNT][TLV records...]`.
 /// Feed the output to `compute_content_hash()` for ERC-3009 nonce binding.

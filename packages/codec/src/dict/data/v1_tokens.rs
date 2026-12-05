@@ -1,6 +1,6 @@
 /// V1 token dictionary — wire-format data, **APPEND-ONLY**.
 ///
-/// Per Constitution IV (Perpetual + Schema versioning), every entry here is part
+/// Because old URLs must decode forever (perpetual URLs + schema versioning), every entry here is part
 /// of the wire format `void-layer/codec` v1. Existing `(code, address)` pairs are
 /// LOCKED — modifying any entry breaks decoders in the wild.
 ///

@@ -1,5 +1,5 @@
 //! Currency symbol ↔ TLV dict code mapping. Single source of truth for encode + decode.
-//! Locked at codec v1.0 (per Constitution IV — append-only forever).
+//! Locked at codec v1.0 (append-only forever: old URLs must decode forever).
 //! Layout: (code, symbol) — iterate for either direction.
 
 use crate::dict::data::v1_currency::V1_CURRENCY_DICT_ENTRIES;
@@ -32,13 +32,10 @@ mod tests {
 
     #[test]
     fn currency_dict_locked() {
-        if std::env::var("VOID_DICT_OVERRIDE").as_deref() == Ok("1") {
-            return;
-        }
         let actual = hash_currency_dict();
         assert_eq!(
             actual, CURRENCY_DICT_HASH,
-            "CURRENCY_DICT changed! Refusing unless VOID_DICT_OVERRIDE=1.\nActual hash: {actual}"
+            "CURRENCY_DICT changed! Update the lock hash deliberately.\nActual hash: {actual}"
         );
     }
 

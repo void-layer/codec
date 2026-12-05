@@ -6,3 +6,10 @@ target/
 pnpm-lock.yaml
 Cargo.lock
 *.md
+# TODO: temporary ignores, remove once the owning work lands and the files can be formatted.
+# wire.ts / index.ts / codec package.json (exports) are being edited in parallel.
+packages/codec/src/wire.ts
+packages/codec/src/index.ts
+packages/codec/package.json
+# Workflows are being edited in parallel.
+.github/

@@ -1,7 +1,7 @@
 //! @void-layer/codec — canonical Invoice codec.
 //!
 //! TLV wire format + keccak256 content hash. Brotli compression lives
-//! in the JS shim layer (`src/index.ts`) over the `brotli-wasm` peerDep
+//! in the JS shim layer (`src/wire.ts`, loaded by `src/index.ts` and `src/index.node.ts`) over the `brotli-wasm` peerDep
 //! per B-v replan (2026-05-20).
 //!
 //! # Public API (B-v — canonical only in Rust)
@@ -16,7 +16,7 @@
 //! (`encodeInvoiceWire` / `decodeInvoiceWire`) which wraps these fns and
 //! calls `brotli-wasm` as a peerDep.
 //!
-//! See spec 056 in voidpay-ai for full design.
+//! See docs/architecture-overview.md in the repository for the full design.
 
 #![deny(missing_docs)]
 

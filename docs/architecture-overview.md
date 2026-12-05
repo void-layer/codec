@@ -60,7 +60,7 @@ flowchart LR
 
 ## Decode Flow — strictness invariants (v1)
 
-The v1 decoder is **fail-loud**: any `Ok(Invoice)` means every byte was read with exactly one interpretation. Three classes of input are rejected to prevent semantic divergence between readers (the property `keccak256(canonical) = nonce` requires).
+The v1 decoder is **fail-loud**: any `Ok(Invoice)` means every byte was read with exactly one interpretation. Malformed or non-canonical input is rejected to prevent semantic divergence between readers (the property `keccak256(canonical) = nonce` requires). Unknown odd tags are the one deliberate exception: they are ignored, not rejected.
 
 ```mermaid
 flowchart TD
@@ -74,9 +74,9 @@ flowchart TD
     can -->|no| e2[InvalidData<br/>non-canonical varint]
     can -->|yes| dup{duplicate tag?}
     dup -->|yes| e3[InvalidData<br/>duplicate TLV tag]
-    dup -->|no| unk{unknown tag?<br/>tag ∉ KNOWN_TAGS}
+    dup -->|no| unk{unknown EVEN tag?<br/>tag ∉ KNOWN_TAGS, even}
     unk -->|yes| e4[UnknownExtension]
-    unk -->|no| ds[verify_domain_separator<br/>keccak256 over records]
+    unk -->|no, unknown odd tags are ignored| ds[verify_domain_separator<br/>keccak256 over records]
     ds -->|mismatch| e5[ChecksumMismatch]
     ds -->|ok| fields[read fields<br/>U256 amounts, UTF-8, salt==16]
     fields --> ok[Ok&#40;Invoice&#41;]
@@ -89,7 +89,7 @@ flowchart TD
     class ok ok
 ```
 
-**Why these rejections matter**: in v1 the TLV tag set is closed (LOCKED). An unknown tag in an `Ok(Invoice)` payload means a v2-or-other-platform reader would see fields the v1 reader silently dropped → divergent `keccak256(canonical)` → divergent ERC-3009 nonce. The BOLT12 odd/even extensibility mechanism activates from v2+ (see [contributing-tlv-registry.md](./contributing-tlv-registry.md)); v1 is strictly closed-set.
+**Why these rejections matter**: an unknown even tag marks a mandatory schema change the decoder cannot understand, so it is rejected (`UnknownExtension`). An unknown odd tag is an optional extension: it is ignored, and its bytes are kept only for the domain separator, so `content_hash` stays stable across readers that know different tag sets. It must not be re-encoded: the `Invoice` struct has no field for it, so decode then encode drops the tag and yields different canonical bytes and a different ERC-3009 nonce (see the hazard section in [SECURITY.md](../SECURITY.md#live-hazard-odd-tag-forward-compat-and-re-encode-lossiness-v10)). The odd/even rule and the tag allocation are described in [tlv-type-ranges.md](../packages/codec/docs/tlv-type-ranges.md).
 
 ## Schema Versioning
 
@@ -143,6 +143,4 @@ A type-safe `receiptHash(invoice: Invoice)` surface that performs the canonical 
 
 ## References
 
-- Full spec: `voidpay-ai/ops/specs/056-void-layer-codec-extraction/spec.md`
-- ADR-supersession: `voidpay-ai/agent-memory/advisors/decisions/2026-05-09-kai-cto-codec-rust-supersedes-ts-first.md`
 - Constitution: VoidPay Principle IV (Perpetual + Schema versioning)

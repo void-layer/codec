@@ -1,16 +1,16 @@
-import type { ChainId } from '@void-layer/types';
+import type { ChainId } from '@void-layer/types'
 
 export interface TokenInfo {
-  chainId: ChainId;
+  chainId: ChainId
   /** Lowercase, 0x-prefixed ERC-20 address. */
-  address: string;
-  symbol: string;
-  name: string;
-  decimals: number;
-  logoURI?: string;
+  address: string
+  symbol: string
+  name: string
+  decimals: number
+  logoURI?: string
 }
 
-const UNISWAP_CDN = 'https://raw.githubusercontent.com/Uniswap/assets/master/blockchains';
+const UNISWAP_CDN = 'https://raw.githubusercontent.com/Uniswap/assets/master/blockchains'
 
 /**
  * Curated token list covering every (chainId, address) pair the codec dict knows.
@@ -263,12 +263,12 @@ export const TOKENS: readonly TokenInfo[] = [
     decimals: 6,
     logoURI: `${UNISWAP_CDN}/base/assets/0x60a3E35Cc302bFA44Cb288Bc5a4F316Fdb1adb42/logo.png`,
   },
-];
+]
 
 export function getTokenInfo(chainId: ChainId, address: string): TokenInfo | undefined {
-  const target = address.toLowerCase();
-  return TOKENS.find((t) => t.chainId === chainId && t.address === target);
+  const target = address.toLowerCase()
+  return TOKENS.find((t) => t.chainId === chainId && t.address === target)
 }
 
 /** @deprecated Use TOKENS instead. */
-export const SUPPORTED_TOKENS: readonly TokenInfo[] = TOKENS;
+export const SUPPORTED_TOKENS: readonly TokenInfo[] = TOKENS

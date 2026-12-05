@@ -20,7 +20,8 @@ pub enum CodecError {
         /// Number of bytes actually available.
         had: usize,
     },
-    /// An unknown extension TLV type was encountered.
+    /// An unknown even (mandatory) TLV type, an unknown dict code, or an unknown prefix byte
+    /// was encountered. Unknown odd TLV types are ignored, not reported.
     #[error("unknown extension TLV type {0}")]
     UnknownExtension(u8),
     /// A dictionary code did not match the expected value.

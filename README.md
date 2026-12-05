@@ -6,7 +6,7 @@ Canonical Invoice codec — TLV + Brotli wire format. v1 schema LOCKED forever.
 
 ## Status
 
-Phase 2 complete — Rust + WASM codec shipped. Phase 3: npm publish done (0.1.0 live). Remaining: voidpay.xyz cutover (C1 / vl-app #120).
+`@void-layer/codec` 0.1.0 is published on npm (Rust + WASM codec, with provenance). The voidpay.xyz migration to this package is in progress.
 
 ## Packages
 
@@ -45,10 +45,6 @@ See [SECURITY.md](SECURITY.md)
 
 See [docs/architecture-overview.md](docs/architecture-overview.md)
 
-## Spec
-
-Full design: [spec 056 in voidpay-ai](https://github.com/ignromanov/voidpay-ai/blob/master/ops/specs/056-void-layer-codec-extraction/spec.md) (private — internal reference)
-
 ---
 
-Built by [Ignat Romanov](https://github.com/ignromanov) · MIT License
+Maintained by [void-layer](https://github.com/void-layer) · [MIT License](LICENSE)

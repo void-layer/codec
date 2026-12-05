@@ -1,5 +1,5 @@
 /**
- * Corpus-driven compression test — T3.
+ * Corpus-driven compression test.
  *
  * Iterates vectors/corpus.json and asserts:
  *   (a) wire roundtrip: decodeInvoiceWire(fromHex(wire_hex)) deepEquals decoded
@@ -86,8 +86,11 @@ describe('corpus: URL-cap gate (medium/full entries)', () => {
 
   for (const entry of realisticEntries) {
     it(`base64url expansion <= 2000 bytes: ${entry.name}`, () => {
-      const b64Expanded = Math.ceil(entry.wire_len * 4 / 3)
-      expect(b64Expanded, `${entry.name}: ${b64Expanded}B base64url expansion exceeds 2000B cap`).toBeLessThanOrEqual(2000)
+      const b64Expanded = Math.ceil((entry.wire_len * 4) / 3)
+      expect(
+        b64Expanded,
+        `${entry.name}: ${b64Expanded}B base64url expansion exceeds 2000B cap`,
+      ).toBeLessThanOrEqual(2000)
     })
   }
 })
