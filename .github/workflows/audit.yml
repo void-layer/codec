@@ -1,0 +1,25 @@
+name: Audit
+on:
+  pull_request:
+    paths:
+      - "packages/codec/Cargo.toml"
+      - "packages/codec/Cargo.lock"
+      - "packages/codec/.cargo/audit.toml"
+      - ".github/workflows/audit.yml"
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * 1"
+permissions:
+  contents: read
+jobs:
+  cargo-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1      # v7.0.1
+      - name: Install cargo-audit
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83  # v2.90.11
+        with: { tool: cargo-audit }
+      - name: Audit Rust dependencies
+        run: cargo audit
+        working-directory: packages/codec

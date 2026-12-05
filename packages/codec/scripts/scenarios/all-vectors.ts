@@ -118,7 +118,11 @@ export async function buildAllVectors(): Promise<AnyVector[]> {
       'extension-og-param',
       base({
         invoice_id: 'INV-EXT-OG',
-        from: { name: 'Alice Dev Studio', wallet_address: '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045', email: 'alice@dev.io' },
+        from: {
+          name: 'Alice Dev Studio',
+          wallet_address: '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045',
+          email: 'alice@dev.io',
+        },
         client: { name: 'Acme Corp', wallet_address: '0x70997970C51812dc3A010C7d01b50e0d17dc79C8' },
         notes: 'Please pay within 30 days',
         total: '5000000',
@@ -138,7 +142,9 @@ export async function buildAllVectors(): Promise<AnyVector[]> {
         currency: 'ETH',
         decimals: 18,
         total: '500000000000000000',
-        items: [{ description: 'Cross-chain consulting', quantity: 1.0, rate: '500000000000000000' }],
+        items: [
+          { description: 'Cross-chain consulting', quantity: 1.0, rate: '500000000000000000' },
+        ],
         tax: '10',
         discount: '5',
       }),
@@ -154,7 +160,10 @@ export async function buildAllVectors(): Promise<AnyVector[]> {
       'unicode-cyrillic',
       base({
         invoice_id: 'INV-UNI-CYR',
-        from: { name: 'Алиса Разработчик', wallet_address: '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045' },
+        from: {
+          name: 'Алиса Разработчик',
+          wallet_address: '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045',
+        },
         client: { name: 'Боб Клиент' },
         items: [{ description: 'Консультационные услуги', quantity: 1.0, rate: '2000000' }],
         total: '2000000',

@@ -47,17 +47,11 @@ test('runWrite is append-only: keeps decode_* entries and refuses to change exis
   fs.rmSync(dir, { recursive: true, force: true })
 }, 120_000)
 
-test(
-  'freeze-write: stamp v4-codec.json with provenance headers',
-  async () => {
-    if (!process.env['FREEZE_GATE_WRITE']) {
-      console.log(
-        '[freeze-write] Skipped — set FREEZE_GATE_WRITE=1 to actually write the oracle',
-      )
-      return
-    }
-    await runWrite()
-    console.log('[freeze-write] Oracle written successfully')
-  },
-  120_000,
-)
+test('freeze-write: stamp v4-codec.json with provenance headers', async () => {
+  if (!process.env['FREEZE_GATE_WRITE']) {
+    console.log('[freeze-write] Skipped — set FREEZE_GATE_WRITE=1 to actually write the oracle')
+    return
+  }
+  await runWrite()
+  console.log('[freeze-write] Oracle written successfully')
+}, 120_000)

@@ -29,17 +29,19 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm -r build
       - run: pnpm -r lint
+      - name: Prettier format check
+        run: pnpm format:check
       - run: pnpm -r test
-      - run: cargo build --release
+      - run: cargo build --release --locked
         working-directory: packages/codec
       - name: Clippy (wasm32 lib)
-        run: cargo clippy --lib --target wasm32-unknown-unknown -- -D warnings
+        run: cargo clippy --lib --target wasm32-unknown-unknown --locked -- -D warnings
         working-directory: packages/codec
       - name: Add llvm-tools-preview to the pinned toolchain
         run: rustup component add llvm-tools-preview
         working-directory: packages/codec
       - name: Rust coverage gate (Constitution X — 80% line coverage)
-        run: cargo llvm-cov --all-features --fail-under-lines 80 --lcov --output-path ../../rust-lcov.info
+        run: cargo llvm-cov --locked --all-features --fail-under-lines 80 --lcov --output-path ../../rust-lcov.info
         working-directory: packages/codec
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5  # v7.1.1
@@ -52,6 +54,8 @@ jobs:
         working-directory: packages/codec
       - name: Freeze-gate (golden vector oracle check)
         run: pnpm -C packages/codec check-vectors
+      - name: Pack-and-import smoke test (Node entry)
+        run: pnpm -C packages/codec test:pack
       - run: |
           for dir in packages/codec packages/types packages/networks; do
             (cd "$dir" && npm pack --dry-run)
@@ -76,7 +80,7 @@ jobs:
       - name: TS/JS parity (vitest)
         run: pnpm -C packages/codec exec vitest run tests/parity.test.ts --coverage.enabled=false
       - name: Rust parity (cargo)
-        run: cargo test --test parity_roundtrip --test parity_malformed
+        run: cargo test --locked --test parity_roundtrip --test parity_malformed
         working-directory: packages/codec
   ts-rust-parity:
     # Rust vs the DEPLOYED TS codec, using the frozen vectors/ts-oracle.json (captured from
@@ -108,7 +112,7 @@ jobs:
         with: { cache: false }
       - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266   # v2
         with: { workspaces: packages/codec }
-      - run: cargo test
+      - run: cargo test --locked
         working-directory: packages/codec
   test-wasm-node:
     needs: [lint-and-build]
@@ -123,7 +127,7 @@ jobs:
       - name: Install wasm-pack 0.14.0
         run: cargo install wasm-pack --version 0.14.0 --locked
       - name: Run wasm-pack test --node (AC-9 boundary tests)
-        run: wasm-pack test --node packages/codec
+        run: wasm-pack test --node packages/codec --locked
   ci-gate:
     # Single required branch-protection check. Every job below must finish with "success".
     # "skipped" counts as a failure, including ts-rust-parity: the parity gate cannot be

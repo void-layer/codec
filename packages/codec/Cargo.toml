@@ -2,10 +2,14 @@
 name = "void-layer-codec"
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.85"
 license = "MIT"
 readme = "README.md"
 description = "Canonical invoice codec — schema-v1 locked TLV wire format with keccak256 content hash; Brotli compression applied at the JS/wire layer"
 repository = "https://github.com/void-layer/codec"
+include = ["src/**", "Cargo.toml", "README.md", "LICENSE"]
+# crates.io publishing is deferred (PF-3); remove this line when it is enabled.
+publish = false
 
 [lib]
 crate-type = ["cdylib", "rlib"]

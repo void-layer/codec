@@ -5,10 +5,7 @@
  * bound to the Node-target WASM build and the node brotli-wasm entry.
  */
 
-import {
-  encodeInvoiceCanonical,
-  decodeInvoiceCanonical,
-} from '../../pkg-node/void_layer_codec.js'
+import { encodeInvoiceCanonical, decodeInvoiceCanonical } from '../../pkg-node/void_layer_codec.js'
 import brotliWasmInit from 'brotli-wasm'
 import type { Invoice } from '@void-layer/types'
 import { COMPRESSED_FLAG, encodeWire, decodeWire } from '../../src/wire.js'

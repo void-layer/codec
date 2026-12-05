@@ -1,8 +1,8 @@
-import type { ChainId, NetworkConfig } from '@void-layer/types';
+import type { ChainId, NetworkConfig } from '@void-layer/types'
 
 export interface ChainConfig extends NetworkConfig {
   /** Public RPC fallback list — NO API keys (Constitution VI). */
-  publicRpcUrls: readonly string[];
+  publicRpcUrls: readonly string[]
 }
 
 export const CHAINS: Record<ChainId, ChainConfig> = {
@@ -66,7 +66,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     blockExplorer: 'https://polygonscan.com',
     nativeCurrency: { name: 'POL', symbol: 'POL', decimals: 18 },
   },
-};
+}
 
 /** @deprecated Use CHAINS instead. */
-export const SUPPORTED_CHAINS: Record<ChainId, ChainConfig> = CHAINS;
+export const SUPPORTED_CHAINS: Record<ChainId, ChainConfig> = CHAINS

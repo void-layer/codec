@@ -11,7 +11,7 @@ export default defineConfig({
     environment: 'node',
     // Exclude the generator wrapper from the default test run — regeneration
     // is an explicit manual step, not something that should run on every pnpm test.
-    exclude: [...configDefaults.exclude, 'scripts/**'],
+    exclude: [...configDefaults.exclude, 'scripts/**', 'target/**', 'pkg*/**'],
     coverage: {
       // enabled: true → `vitest run` always collects + gates coverage, so the
       // 80% threshold (Constitution X) is enforced by plain `pnpm -r test` in CI.

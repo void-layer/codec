@@ -1,5 +1,5 @@
-import { defineChain, type Chain } from 'viem';
-import { CHAINS } from './chains.js';
+import { defineChain, type Chain } from 'viem'
+import { CHAINS } from './chains.js'
 
 export const ethereumWagmi: Chain = defineChain({
   id: 1,
@@ -7,7 +7,7 @@ export const ethereumWagmi: Chain = defineChain({
   nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
   rpcUrls: { default: { http: CHAINS[1].publicRpcUrls as string[] } },
   blockExplorers: { default: { name: 'Etherscan', url: CHAINS[1].blockExplorer } },
-});
+})
 
 export const baseWagmi: Chain = defineChain({
   id: 8453,
@@ -15,7 +15,7 @@ export const baseWagmi: Chain = defineChain({
   nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
   rpcUrls: { default: { http: CHAINS[8453].publicRpcUrls as string[] } },
   blockExplorers: { default: { name: 'Basescan', url: CHAINS[8453].blockExplorer } },
-});
+})
 
 export const arbitrumWagmi: Chain = defineChain({
   id: 42161,
@@ -23,7 +23,7 @@ export const arbitrumWagmi: Chain = defineChain({
   nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
   rpcUrls: { default: { http: CHAINS[42161].publicRpcUrls as string[] } },
   blockExplorers: { default: { name: 'Arbiscan', url: CHAINS[42161].blockExplorer } },
-});
+})
 
 export const optimismWagmi: Chain = defineChain({
   id: 10,
@@ -31,7 +31,7 @@ export const optimismWagmi: Chain = defineChain({
   nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
   rpcUrls: { default: { http: CHAINS[10].publicRpcUrls as string[] } },
   blockExplorers: { default: { name: 'Optimistic Etherscan', url: CHAINS[10].blockExplorer } },
-});
+})
 
 export const polygonWagmi: Chain = defineChain({
   id: 137,
@@ -39,7 +39,7 @@ export const polygonWagmi: Chain = defineChain({
   nativeCurrency: { name: 'POL', symbol: 'POL', decimals: 18 },
   rpcUrls: { default: { http: CHAINS[137].publicRpcUrls as string[] } },
   blockExplorers: { default: { name: 'Polygonscan', url: CHAINS[137].blockExplorer } },
-});
+})
 
 export const ALL_WAGMI_CHAINS = [
   ethereumWagmi,
@@ -47,4 +47,4 @@ export const ALL_WAGMI_CHAINS = [
   arbitrumWagmi,
   optimismWagmi,
   polygonWagmi,
-] as const;
+] as const

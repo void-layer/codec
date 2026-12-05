@@ -4,8 +4,7 @@
 
 use void_layer_codec::CodecError;
 
-// We call internal functions via a minimal invoice encode path.
-// The easiest public surface is encode_invoice_canonical with a crafted token_address / salt.
+// Exercised through the public encode_invoice_canonical with a crafted token_address / salt.
 
 use void_layer_codec::{
     Invoice, InvoiceClient, InvoiceFrom, InvoiceItem, encode_invoice_canonical,

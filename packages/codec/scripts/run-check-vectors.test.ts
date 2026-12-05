@@ -26,21 +26,17 @@ const VECTORS_PATH = path.resolve(_dirname, '../vectors/v4-codec.json')
 // Positive test — codec output must match frozen oracle
 // ---------------------------------------------------------------------------
 
-test(
-  'freeze-gate: codec output matches committed v4-codec.json (oracle integrity)',
-  async () => {
-    const mismatches = await runFreezeCheck()
-    if (mismatches.length > 0) {
-      // Surface all mismatches in one assertion so CI output is actionable.
-      throw new Error(
-        `[freeze-gate] ${mismatches.length} mismatch(es) detected:\n\n` +
+test('freeze-gate: codec output matches committed v4-codec.json (oracle integrity)', async () => {
+  const mismatches = await runFreezeCheck()
+  if (mismatches.length > 0) {
+    // Surface all mismatches in one assertion so CI output is actionable.
+    throw new Error(
+      `[freeze-gate] ${mismatches.length} mismatch(es) detected:\n\n` +
         mismatches.map((m) => `  ${m}`).join('\n\n') +
         '\n\nTo re-capture: pnpm check-vectors -- --write (requires Kai review)',
-      )
-    }
-  },
-  120_000,
-)
+    )
+  }
+}, 120_000)
 
 // ---------------------------------------------------------------------------
 // Negative test — proves the gate has teeth: a mutated byte must be caught

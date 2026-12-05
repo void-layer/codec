@@ -35,7 +35,8 @@ export function buildEarlyMalformedVectors(): MalformedVector[] {
 
   // 3d. 2^256 — one above U256::MAX, encode must produce InvalidAmount.
   {
-    const OVER_U256 = '115792089237316195423570985008687907853269984665640564039457584007913129639936'
+    const OVER_U256 =
+      '115792089237316195423570985008687907853269984665640564039457584007913129639936'
     const overU256Invoice = base({
       invoice_id: 'INV-BIGINT-OVER-U256',
       currency: 'ETH',
@@ -116,9 +117,12 @@ export function buildLateMalformedVectors(): MalformedVector[] {
   // 6b. malformed-oversize: claims 1494-byte TLV value but buffer has only 4 bytes → Truncated
   {
     const bytes = new Uint8Array(10)
-    bytes[0] = 0x56; bytes[1] = 0x01; bytes[2] = 0x01
-    bytes[3] = 0x18              // TLV_TOTAL=24
-    bytes[4] = 0xd6; bytes[5] = 0x0b  // LEB128(1494)
+    bytes[0] = 0x56
+    bytes[1] = 0x01
+    bytes[2] = 0x01
+    bytes[3] = 0x18 // TLV_TOTAL=24
+    bytes[4] = 0xd6
+    bytes[5] = 0x0b // LEB128(1494)
     // bytes[6..9] = 0x00 — far fewer than claimed 1494
     vectors.push({
       name: 'malformed-oversize',
