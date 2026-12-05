@@ -127,7 +127,7 @@ jobs:
       - name: Install wasm-pack 0.14.0
         run: cargo install wasm-pack --version 0.14.0 --locked
       - name: Run wasm-pack test --node (AC-9 boundary tests)
-        run: wasm-pack test --node packages/codec -- --locked
+        run: wasm-pack test --node packages/codec --locked
   ci-gate:
     # Single required branch-protection check. Every job below must finish with "success".
     # "skipped" counts as a failure, including ts-rust-parity: the parity gate cannot be

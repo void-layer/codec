@@ -55,7 +55,7 @@
     "build:web": "wasm-pack build --target web --release --out-dir pkg-web -- --locked",
     "test": "vitest run",
     "test:rust": "cargo test --locked --manifest-path Cargo.toml",
-    "test:wasm": "wasm-pack test --node -- --locked",
+    "test:wasm": "wasm-pack test --node --locked",
     "test:pack": "node scripts/test-pack.mjs",
     "generate-vectors": "vitest run --config scripts/generate-vectors.config.ts",
     "check-vectors": "vitest run --config scripts/check-vectors.config.ts --coverage.enabled=false",
