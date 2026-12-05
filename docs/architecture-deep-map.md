@@ -606,8 +606,8 @@ sequenceDiagram
     TLV-->>Dec: BTreeMap (rejects duplicate tags + non-canonical varints + truncation)
     Dec->>Dec: map.len() != COUNT → Truncated
     Dec->>Dec: any value > MAX_VALUE_SIZE → Overflow
-    Note over Dec: --- GATE 4: tag closed-set ---
-    Dec->>Dec: for each tag: ∉ KNOWN_TAGS → UnknownExtension
+    Note over Dec: --- GATE 4: unknown even tags ---
+    Dec->>Dec: for each tag ∉ KNOWN_TAGS: even → UnknownExtension, odd → ignored (bytes stay in the map for the separator)
     Note over Dec: --- GATE 5: domain separator ---
     Dec->>Dec: salt.len() != 16 → ChecksumMismatch
     Dec->>Canon: compute_domain_separator(&records)
@@ -642,7 +642,7 @@ was read with exactly one interpretation" depends on **all five** firing:
 | 1: MAGIC | wrong first byte / empty | `BadMagic` | Disambiguates from any other URL-fragment encoded payload |
 | 2: VERSION + flag | unsupported version, compressed bytes here | `UnsupportedVersion` / `InvalidData` | Forces JS shim to decompress first; reserves the high bit semantically |
 | 3: structural | duplicate tag, non-canonical varint, count mismatch, oversized values | `InvalidData` / `Overflow` / `Truncated` | Prevents two byte-different inputs from decoding to the same `Invoice` |
-| 4: closed tag set | tag ∉ `KNOWN_TAGS` (v1 has 26 known) | `UnknownExtension` | v1 schema is LOCKED — an unknown tag means a v2 reader would see fields v1 silently dropped, breaking `receiptHash` |
+| 4: unknown even tags | even tag ∉ `KNOWN_TAGS` (v1 has 26 known); unknown odd tags are ignored | `UnknownExtension` | An even tag is a mandatory schema change this decoder cannot understand. Unknown odd tags are optional: ignored, bytes kept only for the domain separator, and the invoice must not be re-encoded (the tag would be dropped, changing `receiptHash`) |
 | 5: domain separator | salt ≠ 16 bytes, stored hash ≠ computed | `ChecksumMismatch` | Catches every other class of tampering (including a tag that survives gates 3+4 but had its value mutated) |
 
 **Why salt-length check before domain-separator verification** ([`decode/mod.rs:175-178`](../packages/codec/src/decode/mod.rs#L175-L178)):
@@ -783,11 +783,11 @@ enforcement (test).**
   Last-write-wins would create reader-dependent `receiptHash`. · `read_tlv_stream`
   [`tlv.rs:77-79`](../packages/codec/src/tlv.rs#L77-L79). Vector: `malformed-duplicate-tlv-tag` (vectors L last block).
 
-- **No unknown tags in v1.** Tag ∉ `KNOWN_TAGS` (26 entries) → `UnknownExtension`. ·
-  v1 is closed-set; a tag a v2 reader would interpret would break `receiptHash`. ·
-  `decode/mod.rs:169-173`. Tests: `all_emitted_tags_are_in_known_tags`,
-  `known_tags_cardinality_matches_emitted` ([`encode/tags.rs:118, 138`](../packages/codec/src/encode/tags.rs#L118)). Vector:
-  `malformed-unknown-tlv-tag`, `malformed-unknown-content-tag`.
+- **Unknown even tags are rejected; unknown odd tags are ignored.** Even tag ∉ `KNOWN_TAGS` (26 entries) → `UnknownExtension`; odd tag ∉ `KNOWN_TAGS` → ignored, bytes kept only for the domain separator, never re-encode. ·
+  An even tag is a mandatory schema change the decoder cannot skip; an odd tag is optional, and re-encoding it away would change `receiptHash`. ·
+  `decode_invoice_canonical` (the loop over `records.keys()` in `decode/mod.rs`). Tests: `all_emitted_tags_are_in_known_tags`,
+  `known_tags_cardinality_matches_emitted` in `encode/tags.rs`. Vectors:
+  `decode_unknown_even_tag_rejected`, `decode_unknown_odd_tag_ignored`, `decode_unknown_odd_tag_in_full_invoice`.
 
 - **Canonical LEB128 only.** Trailing `0x80 0x00` pattern (continuation byte
   followed by terminal zero) rejected. · Two valid encodings of the same value
@@ -868,10 +868,11 @@ enforcement (test).**
   expand it to "Invoice" and corrupt round-trip. ·
   `encode/dict.rs:54-64` + compile-time `DICT_CODE_SET`.
 
-- **Even/odd TLV extensibility (v2+).** Even types = required for understanding
-  payment; odd types = optional metadata. · BOLT12 import for future schema
-  evolution. v1 is **strictly closed**. · See `architecture-overview.md` L92
-  + `contributing-tlv-registry.md`.
+- **Even/odd TLV extensibility (active in v1).** Even types = required for understanding
+  payment, unknown ones rejected; odd types = optional metadata, unknown ones
+  ignored and never re-encoded. · BOLT12 rule for schema evolution. · See
+  `architecture-overview.md` (decode flow) + `contributing-tlv-registry.md`
+  + `packages/codec/docs/tlv-type-ranges.md`.
 
 - **`COMPRESSED_FLAG` on input to canonical decode = reject.** Forces JS shim
   to decompress first; canonical-decode is the identity boundary. ·
@@ -896,7 +897,7 @@ A jump-index for typical maintenance / debugging questions.
 | Add a new app-text pattern | [`encode/dict.rs:17`](../packages/codec/src/encode/dict.rs#L17) — insert preserving length-descending order. Also update [`dict/app.rs:13`](../packages/codec/src/dict/app.rs#L13) and `V1_APP_DICT_ENTRIES` ([`dict/mod.rs:30`](../packages/codec/src/dict/mod.rs#L30)) and `APP_DICT_HASH`. | §2.5 (why 3 copies); `dict/mod.rs:12-26` |
 | Debug a decode error | [`decode/mod.rs:114`](../packages/codec/src/decode/mod.rs#L114). Walk down the 5 gates in §4. Errors carry context strings — match the substring against `error.rs` to find which gate fired. | `error.rs`; vectors `malformed-*` cases |
 | Understand domain-separator behavior | [`canonical.rs:19-34`](../packages/codec/src/canonical.rs#L19-L34). 14 lines. The prefix bytes + key-ordered TLV serialization + keccak256 — that's the whole spec. | §2.6 + §6 (semver-lock invariant) |
-| Add a new optional TLV (Phase 3+, v2-additive) | Pick an odd-type byte ≥ 39 (after current `TLV_CLIENT_TAX_ID = 37`). Update `KNOWN_TAGS` ([`encode/tags.rs:49`](../packages/codec/src/encode/tags.rs#L49)) + `ALL_EMITTED_TAGS` (`:87`). Add encode logic in [`encode/mod.rs:134-191`](../packages/codec/src/encode/mod.rs#L134-L191) optional block + decode logic in [`decode/mod.rs:269-281`](../packages/codec/src/decode/mod.rs#L269-L281) via `read_optional`. Bump schema version. | `contributing-tlv-registry.md`; §6 (even/odd rule) |
+| Add a new optional TLV (Phase 3+, v2-additive) | Pick a free odd tag from the unallocated list in `packages/codec/docs/tlv-type-ranges.md` (not just the next number: 39 is held back). Update `KNOWN_TAGS` ([`encode/tags.rs:49`](../packages/codec/src/encode/tags.rs#L49)) + `ALL_EMITTED_TAGS` (`:87`). Add encode logic in [`encode/mod.rs:134-191`](../packages/codec/src/encode/mod.rs#L134-L191) optional block + decode logic in [`decode/mod.rs:269-281`](../packages/codec/src/decode/mod.rs#L269-L281) via `read_optional`. Bump schema version. | `contributing-tlv-registry.md`; §6 (even/odd rule) |
 | Change a limit | [`limits.rs`](../packages/codec/src/limits.rs) — single source. Both sides import from here, so changing one constant updates both. CHECK: that the new value doesn't violate downstream expectations (e.g. `MAX_TLV_COUNT > 64` would overflow the `u8` COUNT byte). | §2.2 (COUNT byte) |
 | Add a new error variant | [`error.rs:11`](../packages/codec/src/error.rs#L11) — append a new `#[derive(Error)]` variant. WARNING: the `#[error("...")]` display strings are a **semver-locked public contract** (parity tests match on substrings). | `REGISTRY.md` Breaking-change policy |
 | Update Brotli config | [`index.ts:71`](../packages/codec/src/index.ts#L71) — `quality: 11`. Changing it is breaking for anyone relying on byte-exact wire output (mitigated by `roundtrip` only requiring canonical bytes match). The codec already declines compression when it would expand (`:73`). | §2.1 |
@@ -966,7 +967,7 @@ some of them — flagging in case any are worth a follow-up issue.
 
 - **High-level overview** (the "executive summary" version): [`architecture-overview.md`](./architecture-overview.md)
 - **Spatial canvas** (panel layout for non-linear browsing): [`architecture.canvas`](./architecture.canvas)
-- **TLV type registry** (allocation process for new tags): [`contributing-tlv-registry.md`](./contributing-tlv-registry.md), [`../packages/codec/REGISTRY.md`](../packages/codec/REGISTRY.md)
+- **TLV type registry** (allocation table and process for new tags): [`tlv-type-ranges.md`](../packages/codec/docs/tlv-type-ranges.md), [`contributing-tlv-registry.md`](./contributing-tlv-registry.md), [`../packages/codec/REGISTRY.md`](../packages/codec/REGISTRY.md)
 - **Bundle budget** (the 80 KB / 200 KB hard caps): [`../packages/codec/docs/bundle-budget.md`](../packages/codec/docs/bundle-budget.md)
 - **Security**: [`../SECURITY.md`](../SECURITY.md) — decoder strictness threat model
 - **Golden vectors** (27 canonical + malformed test inputs): [`../packages/codec/vectors/v4-codec.json`](../packages/codec/vectors/v4-codec.json), [`../packages/codec/docs/golden-vectors.md`](../packages/codec/docs/golden-vectors.md)

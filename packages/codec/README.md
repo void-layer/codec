@@ -61,12 +61,12 @@ const hash: Uint8Array = receiptHash(canonical); // 32-byte Uint8Array
 
 ## Decoder invariants
 
-The v1 decoder is **fail-loud**: any `Ok(Invoice)` means every byte was read with exactly one interpretation. The following classes of input are rejected to prevent semantic divergence between readers (different readers extracting different invoices from the same accepted bytes would produce different `keccak256(canonical)` → different ERC-3009 nonces):
+The v1 decoder is **fail-loud**: any `Ok(Invoice)` means every byte was read with exactly one interpretation. The following classes of input are rejected (an unknown odd tag is the one deliberate exception, see below) to prevent semantic divergence between readers (different readers extracting different invoices from the same accepted bytes would produce different `keccak256(canonical)` → different ERC-3009 nonces):
 
 | Reject | Error variant |
 |--------|---------------|
 | Duplicate TLV tag | `InvalidData("duplicate TLV tag")` |
-| Unknown TLV tag (tag ∉ v1 set of 26) | `UnknownExtension(tag)` |
+| Unknown **even** TLV tag (tag ∉ v1 set of 26, `tag & 1 == 0`) | `UnknownExtension(tag)` |
 | Non-canonical LEB128 varint (redundant trailing zero group) | `InvalidData("non-canonical varint")` |
 | Salt length ≠ 16 bytes | `ChecksumMismatch` |
 | TLV value > 4096 bytes · TLV count > 64 · varint > 37 bytes | `Truncated` / `VarintOverflow` |
@@ -75,6 +75,8 @@ The v1 decoder is **fail-loud**: any `Ok(Invoice)` means every byte was read wit
 | Unknown prefix byte (≠ 0x00/0x01) on currency or token-address TLV | `UnknownExtension(prefix)` |
 | `TLV_DECIMALS` value length ≠ 1 byte | `InvalidData("non-canonical TLV_DECIMALS length: …")` |
 | Per-item quantity scale > 9 (non-canonical; encoder cap is 9) | `InvalidData("non-canonical quantity scale …")` |
+
+An unknown **odd** TLV tag is not rejected: it is ignored, and its bytes are kept only for the domain separator. It must not be re-encoded: decode then encode drops the tag, which changes the canonical bytes and the content hash. See the [odd-tag hazard in SECURITY.md](../../SECURITY.md#live-hazard-odd-tag-forward-compat-and-re-encode-lossiness-v10).
 
 <details>
 <summary><b>Full <code>CodecError</code> variants</b></summary>
@@ -85,7 +87,7 @@ The v1 decoder is **fail-loud**: any `Ok(Invoice)` means every byte was read wit
 | `UnsupportedVersion` | `(u8)` | Version byte is not a supported codec version |
 | `Truncated` | `{ needed: usize, had: usize }` | Payload ended before a required number of bytes could be read |
 | `VarintOverflow` | `(usize)` | LEB128 varint exceeded `MAX_BYTES = 37` at the given offset |
-| `UnknownExtension` | `(u8)` | Unknown TLV tag in a v1 payload; unknown dict code for chain/currency/token; or unknown prefix byte (≠ 0x00/0x01) on a prefixed TLV |
+| `UnknownExtension` | `(u8)` | Unknown even TLV tag in a v1 payload; unknown dict code for chain/currency/token; or unknown prefix byte (≠ 0x00/0x01) on a prefixed TLV |
 | `ChecksumMismatch` | unit | Domain separator (`keccak256`) validation failed, or salt length ≠ 16 bytes |
 | `CompressionFailed` | `(String)` | Brotli compression or decompression failed |
 | `DictionaryMismatch` | `{ expected: u8, actual: u8 }` | Dict hash in payload does not match compiled dict |

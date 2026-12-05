@@ -225,7 +225,7 @@ any change to an existing vector's hex fields is a perpetuity violation.
 | `VarintOverflow` | LEB128 continuation bytes exceed `MAX_BYTES = 37` |
 | `Truncated` | Buffer ends before a TLV value is fully read, or `tlv_count` mismatches actual records |
 | `InvalidData` | Invalid UTF-8 in a string field; **duplicate TLV tag** (Tranche B C-1, anchored by `malformed-duplicate-tlv-tag`); **non-canonical LEB128 varint** (Tranche B C-3); compressed flag set on a canonical-decode input |
-| `UnknownExtension` | **Unknown TLV tag in a v1 payload** (Tranche B C-2, anchored by `malformed-unknown-tlv-tag`); or unknown dict code for chain / currency / token |
+| `UnknownExtension` | **Unknown even TLV tag in a v1 payload** (anchored by `decode_unknown_even_tag_rejected`; unknown odd tags are ignored, see `decode_unknown_odd_tag_ignored`); or unknown dict code for chain / currency / token |
 | `ChecksumMismatch` | Domain separator validation failed, or salt length ≠ 16 (Tranche B C-5) |
 | `CompressionFailed` | Brotli decompression error on a wire payload |
 | `DictionaryMismatch` | Dict hash in payload does not match compiled dict |
