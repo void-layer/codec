@@ -9,12 +9,12 @@
 | Range | Purpose | Stability |
 |-------|---------|-----------|
 | 0 | Forbidden | reserved |
-| 1-127 | Spec-allocated fields. 26 tags are allocated today (1-22, 24, 31, 35, 37). | LOCKED at allocation |
-| 128-255 | Experimental / third-party, no central registry | not stable |
+| 1-127 | Spec-allocated fields. 26 tags are allocated today (1-22, 24, 31, 35, 37). 27, 29, 33 and 39 are reserved forever (deployed v1 oracle). | LOCKED at allocation |
+| 128-255 | Experimental / third-party, no central registry (253 is reserved: legacy `COMPRESSED_TEXT`) | not stable |
 
 Odd/even rule: an unknown even tag is rejected; an unknown odd tag is ignored, its bytes are kept only for the domain separator, and it must not be re-encoded.
 
-Tag numbers above 255 (for example a 1000+ vendor namespace) cannot be encoded in schema v1.
+Tag numbers above 255 (for example a 1000+ vendor namespace) cannot be encoded in schema v1. The v2 tag-space design is an open question.
 
 ## Breaking-change Policy
 

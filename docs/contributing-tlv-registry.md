@@ -32,7 +32,7 @@ Consequences for allocation:
 
 ## How to Allocate
 
-1. **Pick a free tag** in the spec range from the "Unallocated Tags" section of [`tlv-type-ranges.md`](../packages/codec/docs/tlv-type-ranges.md). Do not take a tag marked as held back.
+1. **Pick a free tag** in the spec range from the "Unallocated Tags" section of [`tlv-type-ranges.md`](../packages/codec/docs/tlv-type-ranges.md). Do not take a tag marked as reserved (27, 29, 33, 39, 253): the deployed v1 codec defines them and they are never reassigned.
 2. **Open a PR** titled `[TLV] allocate <type-id> for <feature>`.
 3. **PR body MUST include**:
    - Motivation (why this allocation, who uses it)
