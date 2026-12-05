@@ -19,7 +19,8 @@ Cases: all non-malformed `v4-codec.json` invoices, fractional-quantity probes
 (fixed PRNG seed, so regeneration is byte-for-byte reproducible).
 
 Never regenerate it from the Rust build. CI needs no secrets or network: it only
-reads the committed file.
+reads the committed file. `tests/ts-oracle.test.ts` runs in the `ts-rust-parity` CI job
+and in `pnpm test` (not in `vector-parity`, which runs only `tests/parity.test.ts`).
 
 Known gaps against the oracle are listed in `tests/ts-oracle-known-divergences.ts`
 and are asserted to still fail. Fixing a divergence means deleting its entry.

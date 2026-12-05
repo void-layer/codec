@@ -177,7 +177,7 @@ compressed paths depending on the field content and length.
 
 The only fixture that is not produced by this crate. Cases are encoded by the deployed
 vl/app TS codec and compared with the Rust output byte for byte
-(`tests/ts-oracle.test.ts`, run by the `vector-parity` job and `pnpm test`). Known gaps
+(`tests/ts-oracle.test.ts`, run by the `ts-rust-parity` CI job and `pnpm test`). Known gaps
 are listed in `tests/ts-oracle-known-divergences.ts` and asserted to still fail. How it
 is generated and regenerated: [../vectors/README.md](../vectors/README.md).
 
