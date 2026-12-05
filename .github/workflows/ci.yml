@@ -79,24 +79,13 @@ jobs:
         run: cargo test --test parity_roundtrip --test parity_malformed
         working-directory: packages/codec
   ts-rust-parity:
-    # Requires VOIDPAY_READ_TOKEN secret (fine-grained PAT: contents:read on ignromanov/voidpay).
-    # Skipped automatically on fork PRs where the secret is absent.
-    # To enable: set vars.TS_RUST_PARITY_ENABLED=true AND add secret VOIDPAY_READ_TOKEN in repo Settings.
+    # Rust vs the DEPLOYED TS codec, using the frozen vectors/ts-oracle.json (captured from
+    # vl/app, see packages/codec/vectors/README.md). No secrets, no network, no repo variable:
+    # this job must run on every push and PR, and ci-gate fails if it is skipped or red.
     needs: [lint-and-build]
     runs-on: ubuntu-latest
-    if: ${{ vars.TS_RUST_PARITY_ENABLED == 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1      # v7.0.1
-      - name: Checkout vl/app at pinned SHA (sparse — codec files only)
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1      # v7.0.1
-        with:
-          repository: ignromanov/voidpay
-          ref: c658fff
-          token: ${{ secrets.VOIDPAY_READ_TOKEN }}
-          path: vl-app
-          sparse-checkout: |
-            src/features/invoice-codec
-            src/shared/lib/tlv-codec
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413     # v6.1.0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1    # v7.1.0
         with: { node-version: 24, cache: pnpm }
@@ -109,8 +98,8 @@ jobs:
         run: cargo install wasm-pack --version 0.14.0 --locked
       - run: pnpm install --frozen-lockfile
       - run: pnpm -r build
-      - name: Run cross-impl parity (Rust WASM vs TS reference)
-        run: VL_APP_PATH=${{ github.workspace }}/vl-app pnpm -C packages/codec run test:ts-rust-parity
+      - name: Rust vs deployed TS (frozen oracle)
+        run: pnpm -C packages/codec exec vitest run tests/ts-oracle.test.ts --coverage.enabled=false
   macos-sanity:
     runs-on: macos-latest
     steps:
@@ -136,14 +125,14 @@ jobs:
       - name: Run wasm-pack test --node (AC-9 boundary tests)
         run: wasm-pack test --node packages/codec
   ci-gate:
-    # Single required branch-protection check. All non-parity jobs must succeed;
-    # ts-rust-parity may be SKIPPED only when vars.TS_RUST_PARITY_ENABLED != 'true'
-    # (opt-out for forks or repos without VOIDPAY_READ_TOKEN secret).
+    # Single required branch-protection check. Every job below must finish with "success".
+    # "skipped" counts as a failure, including ts-rust-parity: the parity gate cannot be
+    # switched off by a repository variable or a skipped job.
     needs: [lint-and-build, macos-sanity, vector-parity, test-wasm-node, ts-rust-parity]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Verify required jobs (parity opt-out aware)
+      - name: Verify required jobs
         run: |
           fail=0
 
@@ -157,24 +146,10 @@ jobs:
             fi
           }
 
-          check "lint-and-build" "${{ needs.lint-and-build.result }}"
-          check "macos-sanity"   "${{ needs.macos-sanity.result }}"
-          check "vector-parity"  "${{ needs.vector-parity.result }}"
-          check "test-wasm-node" "${{ needs.test-wasm-node.result }}"
-
-          parity_result="${{ needs.ts-rust-parity.result }}"
-          parity_enabled="${{ vars.TS_RUST_PARITY_ENABLED }}"
-
-          if [ "$parity_enabled" = "true" ]; then
-            check "ts-rust-parity (enabled)" "$parity_result"
-          else
-            # opt-out path: skipped or success both acceptable
-            if [ "$parity_result" = "skipped" ] || [ "$parity_result" = "success" ]; then
-              echo "✅ ts-rust-parity ($parity_result; disabled via vars.TS_RUST_PARITY_ENABLED)"
-            else
-              echo "❌ ts-rust-parity: $parity_result"
-              fail=1
-            fi
-          fi
+          check "lint-and-build"  "${{ needs.lint-and-build.result }}"
+          check "macos-sanity"    "${{ needs.macos-sanity.result }}"
+          check "vector-parity"   "${{ needs.vector-parity.result }}"
+          check "test-wasm-node"  "${{ needs.test-wasm-node.result }}"
+          check "ts-rust-parity"  "${{ needs.ts-rust-parity.result }}"
 
           exit $fail
