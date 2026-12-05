@@ -15,6 +15,9 @@ serve three functions:
    Go) must produce identical `canonical_hex` bytes for the same `decoded` input.
 2. **Parity gate** — the `vector-parity` CI job (T-P2-13) loads `v4-codec.json`
    and asserts both directions × both forms (canonical + wire) in Rust and TS.
+   `v4-codec.json` is derived from the Rust build, so it only proves the codec did
+   not change. Equality with the deployed TS codec is proven by the separate
+   `vectors/ts-oracle.json` (see [Tier 0](#tier-0--vectorsts-oraclejson-captured-from-deployed-ts)).
 3. **Perpetuity proof** — URLs generated today must decode correctly in any future
    version. The vectors are the machine-readable proof of that contract.
 
@@ -78,9 +81,20 @@ assert that `encodeInvoiceCanonical` throws the named error variant.
 
 ## Starter Set (v4-codec.json, schema_version=1)
 
-27 vectors. Last extended 2026-05-22 with 5 unicode coverage vectors and 4 malformed
-vectors anchoring the v1 decoder strictness invariants (Tranche B hardening — see
+37 vectors: 23 round-trip, 10 malformed, 4 decode-only forward-compat fixtures
+(`decode_*`, `roundtrip: false`). The table below lists the original 27; the demo
+invoices and `decode_*` fixtures were appended after it. Last extended 2026-05-22 with
+5 unicode coverage vectors and 4 malformed vectors anchoring the v1 decoder strictness
+invariants (Tranche B hardening — see
 [../../SECURITY.md#decoder-strictness-invariants-v1](../../SECURITY.md#decoder-strictness-invariants-v1)).
+
+`malformed-non-canonical-varint` and `malformed-unknown-content-tag` do not fail for
+the reason in their `expected_error`; `tests/parity.test.ts` asserts the error actually
+produced (`STALE_MALFORMED`). The JSON holds 38 entries: `malformed-unknown-content-tag`
+appears twice (frozen duplicate, allowlisted) and is counted once above.
+`malformed-unknown-even-content-tag` (appended last) is the same payload with an EVEN
+unknown tag 254 (`fe`, experimental range 128-255, never allocated), expected
+`UnknownExtension`.
 
 | # | Name | Category | wire compressed |
 |---|------|----------|----------------|
@@ -156,6 +170,16 @@ fall below this threshold. The `bigint-amount-uint256-max`, `extension-magic-dus
 and `extension-og-param` vectors are compressed due to larger payloads. Unicode
 vectors vary: high-entropy / non-Latin text exercises both the fallback and
 compressed paths depending on the field content and length.
+
+---
+
+## Tier 0 — `vectors/ts-oracle.json` (captured from deployed TS)
+
+The only fixture that is not produced by this crate. Cases are encoded by the deployed
+vl/app TS codec and compared with the Rust output byte for byte
+(`tests/ts-oracle.test.ts`, run by the `ts-rust-parity` CI job and `pnpm test`). Known gaps
+are listed in `tests/ts-oracle-known-divergences.ts` and asserted to still fail. How it
+is generated and regenerated: [../vectors/README.md](../vectors/README.md).
 
 ---
 
