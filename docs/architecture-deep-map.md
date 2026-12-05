@@ -350,17 +350,12 @@ flowchart TB
         h2["chain_dict_locked"]
         h3["currency_dict_locked"]
         h4["token_dict_locked"]
-        ov["VOID_DICT_OVERRIDE=1<br/>(emergency escape hatch)"]
     end
 
     chain --> h2
     curr --> h3
     tok --> h4
     app --> h1
-    h1 -.skip if.-> ov
-    h2 -.skip if.-> ov
-    h3 -.skip if.-> ov
-    h4 -.skip if.-> ov
 ```
 
 **Files:**
@@ -874,10 +869,10 @@ enforcement (test).**
   to decompress first; canonical-decode is the identity boundary. ·
   `decode/mod.rs:124-131`.
 
-- **Dict-lock hashes are emergency-overridable.** `VOID_DICT_OVERRIDE=1` env
-  var skips the assert. · For monorepo-wide dict additions that require
-  deliberate two-commit pattern (run → capture → commit hash → re-run). · 
-  `dict/mod.rs:90-92` + `:103-105` + each per-dict test.
+- **Dict-lock hashes cannot be bypassed.** The lock tests have no env-var
+  escape hatch; changing a dictionary requires deliberately updating the lock
+  hash (run → capture the hash from the failure output → commit hash and
+  entries together). · `dict/mod.rs` + each per-dict test.
 
 ---
 
@@ -887,7 +882,7 @@ A jump-index for typical maintenance / debugging questions.
 
 | I need to... | Start at | Read also |
 |--------------|----------|-----------|
-| Add a new currency to the dict | [`dict/currency.rs:5`](../packages/codec/src/dict/currency.rs#L5) — append `(N, "SYM")`. Then run tests with `VOID_DICT_OVERRIDE=1`, copy the new hash from failure output into `CURRENCY_DICT_HASH` ([`dict/currency.rs:39`](../packages/codec/src/dict/currency.rs#L39)), and into `V1_CURRENCY_DICT_ENTRIES`. Commit hash and entry together. | `REGISTRY.md` (process); §2.5 above |
+| Add a new currency to the dict | [`dict/currency.rs:5`](../packages/codec/src/dict/currency.rs#L5) — append `(N, "SYM")`. Then run the tests, copy the new hash from the failure output into `CURRENCY_DICT_HASH` ([`dict/currency.rs:39`](../packages/codec/src/dict/currency.rs#L39)), and into `V1_CURRENCY_DICT_ENTRIES`. Commit hash and entry together. | `REGISTRY.md` (process); §2.5 above |
 | Add a new chain | [`dict/chain.rs:10`](../packages/codec/src/dict/chain.rs#L10) — append `(chainId, code)`. Update `V1_CHAIN_DICT_ENTRIES` ([`dict/mod.rs:45`](../packages/codec/src/dict/mod.rs#L45)) and locked hash ([`dict/mod.rs:57`](../packages/codec/src/dict/mod.rs#L57)). Also `@void-layer/networks/src/chains.ts` for metadata. | `networks/src/chains.ts`, `dict/token.rs:49` for token range |
 | Add a new token | [`dict/token.rs:12`](../packages/codec/src/dict/token.rs#L12) — append `(code, addr)`. Pick code in the right chain range from `CHAIN_CODE_RANGES`. Update `V1_TOKEN_DICT_ENTRIES` and `TOKEN_DICT_HASH`. | `networks/src/tokens.ts` |
 | Add a new app-text pattern | [`encode/dict.rs:17`](../packages/codec/src/encode/dict.rs#L17) — insert preserving length-descending order. Also update [`dict/app.rs:13`](../packages/codec/src/dict/app.rs#L13) and `V1_APP_DICT_ENTRIES` ([`dict/mod.rs:30`](../packages/codec/src/dict/mod.rs#L30)) and `APP_DICT_HASH`. | §2.5 (why 3 copies); `dict/mod.rs:12-26` |

@@ -3,7 +3,7 @@
   "frozen": true,
   "captured_from_vl_app_sha": "c658fff",
   "frozen_at": "2026-05-30",
-  "content_hash": "00708f3bd86ecf1a45efcc1f9a9bc07fd5547150c7ab24bb0c9141464e948311",
+  "content_hash": "a77abc334a1d87d3f03d7a38d632a936d47b24a7421ceb5e8549e2304458e6d1",
   "generated_by": "@void-layer/codec v0.1.0",
   "vectors": [
     {
@@ -1020,6 +1020,12 @@
       "roundtrip": false,
       "expected_error": "InvalidData(\"non-monotone TLV stream\")",
       "diagnostic": "Y2 strict-monotone: TLV stream with tags [5, 3, 7] \u2014 tag 3 appears after tag 5, violating strict-monotone ordering. Decoder must reject with InvalidData. Pre-fix: BTreeMap silently re-canonicalized to {3,5,7} and accepted the wire. Decision: codec-bolt12-strict-monotone-decode."
+    },
+    {
+      "name": "malformed-unknown-even-content-tag",
+      "canonical_hex": "56010e0202000104046553f100060380a3050801060a14d8da6bf26964af9d7eed9e03e53415d37aa960450c0200010e10010a436f6e73756c74696e67000101061005416c6963651203426f621410deadbeefdeadbeefdeadbeefdeadbeef1607494e562d303031180201061f20e7620cf63c7f087f05bd266fba981b1e79c3697a22fcaf710f6c2b69db868be5fe02dead",
+      "diagnostic": "malformed:canonical — TLV tag 254 (0xFE) is EVEN, in the never-allocated experimental range 128-255 and outside the v1 KNOWN_TAGS set (mandatory unknown). Decoder must reject with UnknownExtension before checksum validation.",
+      "expected_error": "UnknownExtension"
     }
   ]
 }

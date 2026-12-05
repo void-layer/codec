@@ -51,13 +51,10 @@ mod tests {
 
     #[test]
     fn token_dict_locked() {
-        if std::env::var("VOID_DICT_OVERRIDE").as_deref() == Ok("1") {
-            return;
-        }
         let actual = hash_token_dict();
         assert_eq!(
             actual, TOKEN_DICT_HASH,
-            "TOKEN_DICT changed! Refusing unless VOID_DICT_OVERRIDE=1.\nActual hash: {actual}"
+            "TOKEN_DICT changed! Update the lock hash deliberately.\nActual hash: {actual}"
         );
     }
 

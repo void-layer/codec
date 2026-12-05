@@ -117,13 +117,24 @@ mod tests {
     /// Prevents adding a TLV_* constant without updating the decoder's accept-set.
     #[test]
     fn all_emitted_tags_are_in_known_tags() {
-        for &tag in ALL_EMITTED_TAGS {
+        assert_emitted_tags_known(ALL_EMITTED_TAGS, KNOWN_TAGS);
+    }
+
+    fn assert_emitted_tags_known(emitted: &[u8], known: &[u8]) {
+        for &tag in emitted {
             assert!(
-                KNOWN_TAGS.contains(&tag),
+                known.contains(&tag),
                 "TLV tag {tag} is emitted by the encoder but missing from KNOWN_TAGS — \
                  the decoder would reject all payloads using this tag"
             );
         }
+    }
+
+    /// The contract check must actually fail when an emitted tag is not registered.
+    #[test]
+    #[should_panic(expected = "missing from KNOWN_TAGS")]
+    fn emitted_tag_missing_from_known_tags_is_detected() {
+        assert_emitted_tags_known(&[TLV_TOKEN_ADDRESS, 99], &[TLV_TOKEN_ADDRESS]);
     }
 
     /// KNOWN_TAGS must not contain duplicates.
