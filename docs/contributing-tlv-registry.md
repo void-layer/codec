@@ -2,68 +2,55 @@
 
 ## Overview
 
-TLV Type IDs are **append-only forever**. Once allocated, never reused or reordered (Constitution IV — "Old URLs decode forever").
+TLV Type IDs are **append-only forever**. Once allocated, never reused or reordered (Constitution IV: "Old URLs decode forever").
 
-## TLV Type Ranges
+## Where the registry lives
 
-The canonical source-of-truth lives in [`packages/codec/REGISTRY.md`](../packages/codec/REGISTRY.md). Summary:
+The single source of truth is [`packages/codec/docs/tlv-type-ranges.md`](../packages/codec/docs/tlv-type-ranges.md). It holds the range partition, the allocated-tag table and the list of free tags. The code (`packages/codec/src/encode/tags.rs`, `KNOWN_TAGS`) must always match it. Summary:
 
 | Range | Purpose | Status |
 |-------|---------|--------|
-| 1–13 | v1 core fields | LOCKED (Constitution IV) |
-| 14 | ITEMS | LOCKED |
-| 15–99 | VoidPay canonical core | v2 extensions (mandatory=even, optional=odd) |
-| 100–199 | Agent-economy extensions | parentHash, budgetCap, delegationScope, split |
-| 200–999 | Reserved canonical | future on-chain anchors, lifecycle, privacy |
-| 1000–9999 | Vendor namespace | PR-merged FCFS |
-| 10000+ | Experimental / reclaimable | 12-month inactivity policy |
+| 0 | Forbidden | reserved |
+| 1-127 | Spec-allocated fields (26 allocated today) | LOCKED at allocation |
+| 128-255 | Experimental / third-party, no central registry | not stable |
 
-## BOLT12 odd/even rule (activates from v2+)
+The tag type is one byte (u8), so tag numbers above 255 cannot be encoded in schema v1.
 
-The BOLT12 odd/even extensibility mechanism applies to **future v2+ schemas**, not v1.
+## Odd/even rule (active in v1)
 
-- **Even** TLV types are mandatory — unknown even type → decode error
-- **Odd** TLV types are optional — unknown odd type → ignore and pass through
+The BOLT-12 odd/even rule is implemented by the v1 decoder today (`packages/codec/src/decode/mod.rs`):
 
-This enables forward compatibility from v2 onward: v2+ codecs add odd TLV types that older v2+ decoders skip cleanly.
+- An unknown **even** tag is rejected with `CodecError::UnknownExtension(tag)`.
+- An unknown **odd** tag is ignored. Its bytes are kept only for the domain separator, and it must not be re-encoded.
 
-### v1 is closed-set
+Re-encoding is lossy: the `Invoice` struct has no field for unknown tags, so decode then encode drops them and produces different canonical bytes, a different content hash and a different ERC-3009 nonce. Integrators must treat the originally received canonical bytes as the invoice identity. See [`SECURITY.md#live-hazard-odd-tag-forward-compat-and-re-encode-lossiness-v10`](../SECURITY.md#live-hazard-odd-tag-forward-compat-and-re-encode-lossiness-v10) for the threat model.
 
-In v1 the TLV tag set is **locked** (Constitution IV — schema versioning). The v1 decoder rejects **any** unknown tag — even *or* odd — with `CodecError::UnknownExtension(tag)`. This is a deliberate strictness invariant: an unknown tag in an `Ok(Invoice)` payload would be silently dropped by a v1 reader but read by a v2-or-other-platform reader, producing different `keccak256(canonical)` → different ERC-3009 nonces → semantic divergence on a hashed payload. See [`SECURITY.md#decoder-strictness-invariants-v1`](../SECURITY.md#decoder-strictness-invariants-v1) for the threat model.
+Consequences for allocation:
 
-The BOLT12 mechanism documented above is therefore a v2+ design parameter; do not assume any v1 leniency on unknown odd tags.
+- A new **optional** field gets an **odd** tag, so decoders that predate it keep working.
+- A new field that every decoder must understand gets an **even** tag, so decoders that predate it fail loudly.
 
 ## How to Allocate
 
-1. **Pick a range** matching your use case (see table above)
-2. **Open a PR** titled `[TLV] allocate <range>:<type-id> for <feature>`
+1. **Pick a free tag** in the spec range from the "Unallocated Tags" section of [`tlv-type-ranges.md`](../packages/codec/docs/tlv-type-ranges.md). Do not take a tag marked as held back.
+2. **Open a PR** titled `[TLV] allocate <type-id> for <feature>`.
 3. **PR body MUST include**:
    - Motivation (why this allocation, who uses it)
-   - Encoding spec (byte-level layout: type → length → value)
+   - Encoding spec (byte-level layout: type, length, value)
    - Backward-compatibility statement (does it break v1 decoders?)
    - Test vector (encoded hex + decoded JSON example)
-4. **Vendor namespace allocations** MUST use `vendor.<orgname>.<feature>` sub-key convention to prevent collisions
-5. **Editor reviews PR and merges** when well-formed
+4. **The PR MUST change**: `src/encode/tags.rs` (constant, `KNOWN_TAGS`, `ALL_EMITTED_TAGS`), a new appended golden vector, and the table in `tlv-type-ranges.md`.
+5. **Editor reviews the PR and merges** when it is well-formed.
 
-## Vendor Squatting Policy
-
-Per spec §4.4: **12-month inactivity reclaim**. Unused vendor allocations may be reclaimed by editors after 12 months of no on-chain or on-protocol activity, with 30-day PR notice on the registry.
+Experimental range (128-255) needs no PR; see `tlv-type-ranges.md`.
 
 ## Editor Role
 
-Per EIP-1 verbatim: **administrative only**. Editors merge well-formed PRs that respect ranges and naming. They do NOT pass judgment on feature value.
+Editors are **administrative only** (as in EIP-1): they merge well-formed PRs that respect ranges and naming. They do NOT pass judgment on feature value.
 
-Magicians-style governance forum is deferred until ≥3 external implementations exist (premature governance theatre at our scale).
-
-## Phase 1 Editor
-
-- The void-layer/codec maintainers
-
-## Future (Phase 3+)
-
-When the codec ecosystem matures, editor responsibilities migrate to a `@void-layer/maintainers` team.
+The editors are the void-layer/codec maintainers. A dedicated forum is deferred until there are at least three external implementations.
 
 ## References
 
-- Spec 056 §4.4 (TLV Registry — BOLT-Style Federated)
-- [`packages/codec/REGISTRY.md`](../packages/codec/REGISTRY.md) — canonical type-ID source-of-truth
+- [`packages/codec/docs/tlv-type-ranges.md`](../packages/codec/docs/tlv-type-ranges.md): registry (single source of truth)
+- [`packages/codec/REGISTRY.md`](../packages/codec/REGISTRY.md): range summary and breaking-change policy
