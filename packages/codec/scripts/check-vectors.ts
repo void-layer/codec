@@ -161,24 +161,72 @@ export async function runFreezeCheck(committedPath: string = OUT_PATH): Promise<
 }
 
 /**
- * Write mode: re-derive and stamp the oracle with provenance headers.
- * Only called with explicit --write flag.
+ * Write mode: append-only. Existing entries (including decode_* fixtures and
+ * the historical duplicate) are never dropped or rewritten; scenario vectors
+ * missing from the file are appended. Throws if an existing entry's bytes
+ * would change, leaving the file untouched.
  */
-export async function runWrite(): Promise<void> {
+export async function runWrite(committedPath: string = OUT_PATH): Promise<void> {
   const derived = await deriveVectors()
-  const content_hash = computeContentHash(derived)
-  const output = {
+
+  let header: Record<string, unknown> = {
     schema_version: 1,
     frozen: true,
     captured_from_vl_app_sha: CAPTURED_FROM_VL_APP_SHA,
     frozen_at: FROZEN_AT,
-    content_hash,
     generated_by: '@void-layer/codec v0.1.0',
-    vectors: derived,
   }
-  fs.mkdirSync(VECTORS_DIR, { recursive: true })
-  fs.writeFileSync(OUT_PATH, JSON.stringify(output, null, 2) + '\n')
-  console.log(`[freeze-gate] wrote ${derived.length} vectors → ${OUT_PATH}`)
+  let existing: Vector[] = []
+  if (fs.existsSync(committedPath)) {
+    const { vectors, ...rest } = JSON.parse(fs.readFileSync(committedPath, 'utf-8')) as {
+      vectors: Vector[]
+    } & Record<string, unknown>
+    header = rest
+    existing = vectors ?? []
+  }
+
+  const existingByName = new Map<string, Vector>()
+  for (const v of existing) if (!existingByName.has(v.name)) existingByName.set(v.name, v)
+
+  const changed: string[] = []
+  const missing: Vector[] = []
+  for (const d of derived) {
+    const e = existingByName.get(d.name)
+    if (!e) {
+      missing.push(d)
+      continue
+    }
+    for (const field of ['canonical_hex', 'wire_hex', 'receipt_hash_hex'] as const) {
+      const a = (e as unknown as Record<string, unknown>)[field]
+      const b = (d as unknown as Record<string, unknown>)[field]
+      if (a !== b) changed.push(`${d.name}.${field}`)
+    }
+  }
+  if (changed.length > 0) {
+    throw new Error(
+      `[freeze-gate] refusing to write: existing vector bytes would change (append-only file): ${changed.join(', ')}`,
+    )
+  }
+
+  const vectors = [...existing, ...missing]
+  const content_hash = computeContentHash(vectors)
+  fs.mkdirSync(path.dirname(committedPath), { recursive: true })
+  if (!fs.existsSync(committedPath)) {
+    fs.writeFileSync(committedPath, JSON.stringify({ ...header, content_hash, vectors }, null, 2) + '\n')
+  } else if (missing.length > 0) {
+    // Splice into the raw text so existing entries stay byte-for-byte untouched.
+    const raw = fs.readFileSync(committedPath, 'utf-8')
+    const tail = '\n  ]\n}\n'
+    if (!raw.endsWith(tail)) throw new Error('[freeze-gate] unexpected v4-codec.json layout')
+    const added = missing
+      .map((v) => JSON.stringify(v, null, 2).replace(/^/gm, '    '))
+      .join(',\n')
+    const stamped = raw
+      .slice(0, -tail.length)
+      .replace(/("content_hash": ")[0-9a-f]{64}(")/, `$1${content_hash}$2`)
+    fs.writeFileSync(committedPath, `${stamped},\n${added}${tail}`)
+  }
+  console.log(`[freeze-gate] appended ${missing.length} vectors (total ${vectors.length}) → ${committedPath}`)
   console.log(`[freeze-gate] content_hash: ${content_hash}`)
 }
 
