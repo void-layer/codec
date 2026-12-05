@@ -11,3 +11,6 @@ overrides:
   # the lockfile as auto-installed peers, so a plain update does not move them.
   'esbuild@<0.28.1': '^0.28.1'
   'vite@<7.3.7': '^7.3.7'
+  # Transitive ws (viem/isows peer) and minimatch (eslint toolchain) advisories.
+  'ws@>=8 <8.23.0': '^8.23.0'
+  'minimatch@>=11 <11.0.10': '^11.0.10'
