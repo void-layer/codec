@@ -143,6 +143,4 @@ A type-safe `receiptHash(invoice: Invoice)` surface that performs the canonical 
 
 ## References
 
-- Full spec: `voidpay-ai/ops/specs/056-void-layer-codec-extraction/spec.md`
-- ADR-supersession: `voidpay-ai/agent-memory/advisors/decisions/2026-05-09-kai-cto-codec-rust-supersedes-ts-first.md`
 - Constitution: VoidPay Principle IV (Perpetual + Schema versioning)

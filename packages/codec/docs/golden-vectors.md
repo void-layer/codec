@@ -78,8 +78,7 @@ assert that `encodeInvoiceCanonical` throws the named error variant.
 
 ## Starter Set (v4-codec.json, schema_version=1)
 
-27 vectors. Last extended 2026-05-22 with 5 unicode coverage vectors and 4 malformed
-vectors anchoring the v1 decoder strictness invariants (Tranche B hardening — see
+37 vectors, in file order (the file is append-only; this table is the order in `v4-codec.json`). Malformed vectors anchor the v1 decoder strictness invariants (see
 [../../../SECURITY.md#decoder-strictness-invariants-v1](../../../SECURITY.md#decoder-strictness-invariants-v1)).
 
 | # | Name | Category | wire compressed |
@@ -93,24 +92,34 @@ vectors anchoring the v1 decoder strictness invariants (Tranche B hardening — 
 | 7 | `bigint-amount-zero` | BigInt edge | false |
 | 8 | `bigint-amount-one` | BigInt edge | false |
 | 9 | `bigint-amount-uint256-max` | BigInt edge | **true** |
-| 10 | `bigint-amount-over-u256` | BigInt edge (malformed — InvalidAmount) | — |
-| 11 | `malformed-checksum-mismatch` | Malformed | — |
-| 12 | `malformed-varint-overflow` | Malformed | — |
+| 10 | `bigint-amount-over-u256` | BigInt edge (malformed, InvalidAmount) | — |
+| 11 | `malformed-checksum-mismatch` | Malformed (ChecksumMismatch) | — |
+| 12 | `malformed-varint-overflow` | Malformed (VarintOverflow) | — |
 | 13 | `extension-magic-dust` | Extension | **true** |
 | 14 | `extension-og-param` | Extension | **true** |
 | 15 | `extension-sub-invoice-chain` | Extension | false |
-| 16 | `malformed-corrupted-brotli` | Malformed | — |
-| 17 | `malformed-oversize` | Malformed | — |
-| 18 | `malformed-bad-magic` | Malformed | — |
-| 19 | `unicode-cyrillic` | Unicode coverage (2-byte UTF-8) | varies |
-| 20 | `unicode-cjk` | Unicode coverage (3-byte UTF-8) | varies |
-| 21 | `unicode-emoji` | Unicode coverage (4-byte surrogate pairs) | varies |
-| 22 | `unicode-rtl` | Unicode coverage (Arabic — verifies no normalize/reorder) | varies |
-| 23 | `unicode-mixed` | Unicode coverage (combined: cyrillic + cjk + emoji + rtl) | varies |
-| 24 | `malformed-unknown-tlv-tag` | Malformed — anchors C-2 (G-03) | — |
-| 25 | `malformed-duplicate-tlv-tag` | Malformed — anchors C-1 (G-04) | — |
-| 26 | `malformed-non-canonical-varint` | Malformed — anchors C-3 non-canonical LEB128 | — |
-| 27 | `malformed-unknown-content-tag` | Malformed — unknown dict content tag | — |
+| 16 | `unicode-cyrillic` | Unicode coverage | **true** |
+| 17 | `unicode-cjk` | Unicode coverage | false |
+| 18 | `unicode-emoji` | Unicode coverage | false |
+| 19 | `unicode-rtl` | Unicode coverage | **true** |
+| 20 | `unicode-mixed` | Unicode coverage | **true** |
+| 21 | `malformed-corrupted-brotli` | Malformed (CompressionFailed) | **true** |
+| 22 | `malformed-oversize` | Malformed (Truncated) | — |
+| 23 | `malformed-bad-magic` | Malformed (BadMagic) | — |
+| 24 | `malformed-duplicate-tlv-tag` | Malformed (InvalidData) | — |
+| 25 | `malformed-non-canonical-varint` | Malformed (Truncated) | — |
+| 26 | `malformed-unknown-content-tag` | Malformed (UnknownExtension) | — |
+| 27 | `malformed-unknown-content-tag` | Malformed (UnknownExtension) | — |
+| 28 | `demo-landing-eth-001` | Landing demo | **true** |
+| 29 | `demo-landing-base-002` | Landing demo | **true** |
+| 30 | `demo-landing-arb-003` | Landing demo | **true** |
+| 31 | `demo-landing-op-004` | Landing demo | **true** |
+| 32 | `demo-landing-poly-005` | Landing demo | **true** |
+| 33 | `demo-video-base-treasury-006` | Video demo | false |
+| 34 | `decode_unknown_odd_tag_in_full_invoice` | Forward-compat (unknown odd tag ignored) | false |
+| 35 | `decode_unknown_odd_tag_ignored` | Forward-compat (unknown odd tag ignored) | false |
+| 36 | `decode_unknown_even_tag_rejected` | Forward-compat (unknown even tag rejected) | false |
+| 37 | `decode_non_monotone_rejected` | Strict-monotone (rejected) | false |
 
 **Changes from initial 16-vector set (C9 amendment, 2026-05-20)**:
 - `bigint-amount-u128-max` replaced by `bigint-amount-uint256-max` (U256::MAX =
@@ -128,27 +137,12 @@ vectors anchoring the v1 decoder strictness invariants (Tranche B hardening — 
   varint decoder fires `VarintOverflow` at `bytes_read == MAX_BYTES (37)` before the
   checksum stage. Empirically confirmed on both WASM and Rust surfaces.
 
-**Changes from 18-vector set (2026-05-22 extension)**:
-- 5 unicode coverage vectors (`#19–23`) appended to close a coverage gap — the
-  original 18 were 100% ASCII; multi-byte UTF-8 paths through TLV length encoding,
-  dict reverse-lookup, and Brotli on high-entropy non-Latin text were unexercised.
-- 2 malformed vectors (`#24–25`) appended as regression anchors for the Tranche B
-  decoder hardening (Shade co-review PASS, commit `b1f37da`). Both carry a *valid*
-  domain separator computed over the malformed content — otherwise the decoder
-  hits `ChecksumMismatch` before reaching the strictness guard and the vector
-  proves nothing.
-  - `malformed-unknown-tlv-tag`: contains TLV tag 99 (∉ v1 set of 26 known tags).
-    Expected: `UnknownExtension(99)`.
-  - `malformed-duplicate-tlv-tag`: contains two `TLV_TOTAL` records. Expected:
-    `InvalidData("duplicate TLV tag")` — caught inside `read_tlv_stream` before
-    `verify_domain_separator` runs.
+**Later additions** (numbers refer to the table above):
+- Unicode coverage vectors (#16-20) close the gap left by the original ASCII-only set: multi-byte UTF-8 paths through TLV length encoding, dict reverse-lookup, and Brotli on high-entropy non-Latin text.
+- Decoder strictness anchors: `malformed-duplicate-tlv-tag` (#24, two `TLV_TOTAL` records, `InvalidData("duplicate TLV tag")`, raised inside `read_tlv_stream` before `verify_domain_separator`), `malformed-non-canonical-varint` (#25) and `malformed-unknown-content-tag` (#26 and #27, see the note below). Malformed vectors carry a *valid* domain separator computed over the malformed content, otherwise the decoder hits `ChecksumMismatch` before reaching the strictness guard.
+- Demo vectors (#28-33) and forward-compat vectors (#34-37): `decode_unknown_odd_tag_ignored` and `decode_unknown_odd_tag_in_full_invoice` (unknown odd tag 39 is ignored), `decode_unknown_even_tag_rejected` (unknown even tag 26 gives `UnknownExtension(26)`), `decode_non_monotone_rejected` (tags out of order give `InvalidData("non-monotone TLV stream")`).
 
-**Changes from 25-vector set (2026-05-22 T6 hardening extension)**:
-- 2 malformed vectors (`#26–27`) appended as regression anchors for T6 decoder hardening:
-  - `malformed-non-canonical-varint`: anchors C-3 (non-canonical LEB128 varint). Expected:
-    `InvalidData("non-canonical varint")`.
-  - `malformed-unknown-content-tag`: contains an unknown dict content-tag byte. Expected:
-    `UnknownExtension(tag)`.
+Note: the vector name `malformed-unknown-content-tag` appears twice (#26 and #27). The file is append-only, so the duplicate is documented here rather than fixed.
 
 **Why some vectors are uncompressed**: the T-P2-0a Brotli spike measured that
 payloads under ~180 bytes expand under Brotli q11. All single-item minimal invoices

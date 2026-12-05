@@ -12,7 +12,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 - **B-v codec architecture** — Rust WASM exposes canonical encode/decode + `receiptHash`; Brotli compression lives in the JS shim (`dist/index.js`) via `brotli-wasm` peer dependency. Wire format: `[MAGIC 0x56][VERSION | 0x80][brotli body]`, falls back to uncompressed when Brotli would expand the payload.
 - **U256 amount domain** — full `uint256` range via `ruint` crate; amounts encoded as `[mantissa_varint][zeros_u8]` pairs. Encode rejects amounts exceeding `U256::MAX` with `InvalidAmount`.
-- **27 golden vectors** (`vectors/v4-codec.json`, `schema_version = 1`) covering minimal, chain-selector, BigInt edge, extension, unicode coverage, and malformed decode paths. Bidirectional Rust ↔ TS parity asserted by `ts-rust-parity` CI job.
+- **37 golden vectors** (`vectors/v4-codec.json`, `schema_version = 1`) covering minimal, chain-selector, BigInt edge, extension, unicode coverage, and malformed decode paths. Bidirectional Rust ↔ TS parity asserted by `ts-rust-parity` CI job.
 - **54-entry parametric corpus** (`vectors/corpus.json`) — deterministic cross-product of chain × fill-level × language × amount-edge; checked by `tests/compression.test.ts` and `tests/corpus.rs`.
 - **Content hash** — `receiptHash(canonical_bytes)` returns `keccak256` (32-byte `Uint8Array`); suitable as ERC-3009 nonce. Callers must pass output of `encodeInvoiceCanonical`, never received bytes.
 - **TLV Registry** (`REGISTRY.md`) — BOLT-style federated governance; vendor namespace 1000–9999 FCFS via GitHub PR.
@@ -50,4 +50,4 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 ### Test growth
 
 - Unit tests: ~135 → 211 (post R1-R9 + T6 hardening).
-- Golden vectors: 27 (Tier 1 frozen) + 54 corpus entries (Tier 2 parametric).
+- Golden vectors: 37 (Tier 1 frozen) + 54 corpus entries (Tier 2 parametric).
