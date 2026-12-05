@@ -231,15 +231,17 @@ describe('golden-vector parity: receipt_hash_hex', () => {
  * v4-codec.json is append-only, so correcting or replacing them needs an owner
  * decision (review card B2, "Needs owner").
  */
+// TODO(P1-1): add a real overlong-varint vector
 const STALE_MALFORMED: Record<string, { actualSubstring: string; why: string }> = {
-  // Bytes `56 01 80 00`: the TLV count is the single byte 0x80 (128 > MAX_TLV_COUNT),
+  // Real cause: bytes `56 01 80 00` — the TLV count is the single byte 0x80 (128 > MAX_TLV_COUNT),
   // so the vector never reaches a varint and does not test non-canonical varints.
   'malformed-non-canonical-varint': {
     actualSubstring: 'payload overflow',
     why: 'count byte 0x80 is read as 128, not as a varint',
   },
-  // Tag 39 is ODD, so since the BOLT-12 odd/even change it is ignored, not rejected
-  // (see decode_unknown_odd_tag_ignored). The vector also has a stale domain separator.
+  // Real cause: tag 39 is ODD, so since the BOLT-12 odd/even change it is ignored, not rejected
+  // (see decode_unknown_odd_tag_ignored); the vector also has a stale domain separator.
+  // The correctly targeted case is 'malformed-unknown-even-content-tag'.
   'malformed-unknown-content-tag': {
     actualSubstring: 'checksum mismatch',
     why: 'odd tag 39 is ignored by design; the domain separator no longer matches',
