@@ -80,7 +80,7 @@ assert that `encodeInvoiceCanonical` throws the named error variant.
 
 27 vectors. Last extended 2026-05-22 with 5 unicode coverage vectors and 4 malformed
 vectors anchoring the v1 decoder strictness invariants (Tranche B hardening — see
-[../../SECURITY.md#decoder-strictness-invariants-v1](../../SECURITY.md#decoder-strictness-invariants-v1)).
+[../../../SECURITY.md#decoder-strictness-invariants-v1](../../../SECURITY.md#decoder-strictness-invariants-v1)).
 
 | # | Name | Category | wire compressed |
 |---|------|----------|----------------|
