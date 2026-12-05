@@ -408,15 +408,11 @@ catches it and errors with `InvalidData("reserved dictionary code byte")`. The
 check uses a `[bool; 256]` lookup table built at compile time — zero per-call
 allocation.
 
-> [!warning]
-> **Doc-comment drift at [`encode/tags.rs:48`](../packages/codec/src/encode/tags.rs#L48)**: the comment says
-> `"Content tags (25) + TLV_DOMAIN_SEPARATOR (31) + TLV_FROM_TAX_ID (35) +
-> TLV_CLIENT_TAX_ID (37) = 28 total"`. But `KNOWN_TAGS` has 26 entries, and the
-> sibling test at L141-147 (`known_tags_cardinality_matches_emitted`) asserts
-> the count matches `ALL_EMITTED_TAGS` (which also has 26). The comment was
-> last updated to mention `FROM_TAX_ID`/`CLIENT_TAX_ID` but the arithmetic
-> wasn't recomputed. Real total: 23 content + 1 domain sep + 2 tax-id = 26.
-> Cosmetic, but a reader-confusion trap.
+> [!info]
+> **Tag count**: `KNOWN_TAGS` in [`encode/tags.rs`](../packages/codec/src/encode/tags.rs) has 26 entries
+> (23 content + domain separator 31 + tax ids 35 and 37), and the sibling test
+> (`known_tags_cardinality_matches_emitted`) asserts the count matches
+> `ALL_EMITTED_TAGS`. The doc-comment above `KNOWN_TAGS` now says 26 total.
 
 ---
 
@@ -897,7 +893,7 @@ A jump-index for typical maintenance / debugging questions.
 | Add a new app-text pattern | [`encode/dict.rs:17`](../packages/codec/src/encode/dict.rs#L17) — insert preserving length-descending order. Also update [`dict/app.rs:13`](../packages/codec/src/dict/app.rs#L13) and `V1_APP_DICT_ENTRIES` ([`dict/mod.rs:30`](../packages/codec/src/dict/mod.rs#L30)) and `APP_DICT_HASH`. | §2.5 (why 3 copies); `dict/mod.rs:12-26` |
 | Debug a decode error | [`decode/mod.rs:114`](../packages/codec/src/decode/mod.rs#L114). Walk down the 5 gates in §4. Errors carry context strings — match the substring against `error.rs` to find which gate fired. | `error.rs`; vectors `malformed-*` cases |
 | Understand domain-separator behavior | [`canonical.rs:19-34`](../packages/codec/src/canonical.rs#L19-L34). 14 lines. The prefix bytes + key-ordered TLV serialization + keccak256 — that's the whole spec. | §2.6 + §6 (semver-lock invariant) |
-| Add a new optional TLV (Phase 3+, v2-additive) | Pick a free odd tag from the unallocated list in `packages/codec/docs/tlv-type-ranges.md` (not just the next number: 39 is held back). Update `KNOWN_TAGS` ([`encode/tags.rs:49`](../packages/codec/src/encode/tags.rs#L49)) + `ALL_EMITTED_TAGS` (`:87`). Add encode logic in [`encode/mod.rs:134-191`](../packages/codec/src/encode/mod.rs#L134-L191) optional block + decode logic in [`decode/mod.rs:269-281`](../packages/codec/src/decode/mod.rs#L269-L281) via `read_optional`. Bump schema version. | `contributing-tlv-registry.md`; §6 (even/odd rule) |
+| Add a new optional TLV (Phase 3+, v2-additive) | Pick a free odd tag from the unallocated list in `packages/codec/docs/tlv-type-ranges.md` (not just the next number: 27, 29, 33, 39 and 253 are reserved by the deployed v1 codec). Update `KNOWN_TAGS` ([`encode/tags.rs:49`](../packages/codec/src/encode/tags.rs#L49)) + `ALL_EMITTED_TAGS` (`:87`). Add encode logic in [`encode/mod.rs:134-191`](../packages/codec/src/encode/mod.rs#L134-L191) optional block + decode logic in [`decode/mod.rs:269-281`](../packages/codec/src/decode/mod.rs#L269-L281) via `read_optional`. Bump schema version. | `contributing-tlv-registry.md`; §6 (even/odd rule) |
 | Change a limit | [`limits.rs`](../packages/codec/src/limits.rs) — single source. Both sides import from here, so changing one constant updates both. CHECK: that the new value doesn't violate downstream expectations (e.g. `MAX_TLV_COUNT > 64` would overflow the `u8` COUNT byte). | §2.2 (COUNT byte) |
 | Add a new error variant | [`error.rs:11`](../packages/codec/src/error.rs#L11) — append a new `#[derive(Error)]` variant. WARNING: the `#[error("...")]` display strings are a **semver-locked public contract** (parity tests match on substrings). | `REGISTRY.md` Breaking-change policy |
 | Update Brotli config | `encodeWire` in [`wire.ts`](../packages/codec/src/wire.ts) — `quality: 11`. Changing it is breaking for anyone relying on byte-exact wire output (mitigated by `roundtrip` only requiring canonical bytes match). The codec already declines compression when it would expand (same function). | §2.1 |
@@ -912,9 +908,9 @@ A jump-index for typical maintenance / debugging questions.
 These are loose ends I noticed while writing this map. Kai may already know
 some of them — flagging in case any are worth a follow-up issue.
 
-> [!warning]
-> **`tags.rs:48` arithmetic doc-comment is wrong.** Says "28 total" but the
-> actual count is 26. Already flagged in §2.5. Pure cosmetic.
+> [!info]
+> **Tag count is 26**, as in `KNOWN_TAGS` in `src/encode/tags.rs` (the earlier
+> "28 total" in the doc-comment was wrong and is fixed). See §2.5.
 
 > [!info]
 > **`encode/dict.rs:17` `APP_DICT_ENTRIES` is `pub(crate)`** and reused by
