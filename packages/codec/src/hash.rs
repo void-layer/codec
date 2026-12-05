@@ -13,6 +13,10 @@ pub(crate) fn keccak256(bytes: &[u8]) -> [u8; 32] {
 ///
 /// Input MUST be the canonical pre-compression binary (the TLV form), NOT wire bytes.
 ///
+/// This is a bare `keccak256(canonical_bytes)`: no domain-separation prefix is added (the
+/// `VOIDPAY_INVOICE_V1` prefix exists only inside the type-31 domain-separator value), and
+/// it hashes whatever bytes it is given. It is not a signature.
+///
 /// # Example
 /// ```
 /// use void_layer_codec::compute_content_hash;

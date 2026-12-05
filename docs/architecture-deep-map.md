@@ -442,14 +442,14 @@ flowchart TB
 - [`encode/fields.rs:42-44`](../packages/codec/src/encode/fields.rs#L42-L44) — encode-side wrapper (delegates to `crate::canonical`)
 - [`decode/canonical.rs:9-18`](../packages/codec/src/decode/canonical.rs#L9-L18) — `verify_domain_separator`
 
-**Why the prefix exists** (`VOIDPAY_INVOICE_V1`): cross-domain collision
-resistance. If a user signed bytes that *happened* to start with a valid TLV
-record but were intended for a different protocol, a fee-less prefix would
-let an attacker claim those bytes were a void-layer invoice. The 18-byte
-ASCII prefix means no other protocol-domain hash collides — keccak256 over
-"VOIDPAY_INVOICE_V1 || X" is computationally distinct from keccak256 over
-"X" alone. The semver suffix `V1` lets v2 use a different prefix without
-breaking v1 hashes.
+**Why the prefix exists** (`VOIDPAY_INVOICE_V1`): it domain-separates the type-31 value
+from other keccak256 uses, so the separator of an invoice is computationally distinct
+from a keccak256 over the bare records. The prefix applies **only inside the type-31
+value**. The content hash that serves as the ERC-3009 nonce, `compute_content_hash`, is a
+bare `keccak256(canonical_bytes)` with no prefix. The semver suffix `V1` lets v2 use a
+different separator prefix without breaking v1 hashes. Neither value is a signature:
+there is no key, so both only detect accidental corruption and prove nothing about who
+created the invoice.
 
 **Why type 31 is excluded from its own input** ([`canonical.rs:25-27`](../packages/codec/src/canonical.rs#L25-L27)): if it
 weren't, the hash would be recursive — you'd need the hash to compute the
@@ -643,7 +643,7 @@ was read with exactly one interpretation" depends on **all five** firing:
 | 2: VERSION + flag | unsupported version, compressed bytes here | `UnsupportedVersion` / `InvalidData` | Forces JS shim to decompress first; reserves the high bit semantically |
 | 3: structural | duplicate tag, non-canonical varint, count mismatch, oversized values | `InvalidData` / `Overflow` / `Truncated` | Prevents two byte-different inputs from decoding to the same `Invoice` |
 | 4: unknown even tags | even tag ∉ `KNOWN_TAGS` (v1 has 26 known); unknown odd tags are ignored | `UnknownExtension` | An even tag is a mandatory schema change this decoder cannot understand. Unknown odd tags are optional: ignored, bytes kept only for the domain separator, and the invoice must not be re-encoded (the tag would be dropped, changing `receiptHash`) |
-| 5: domain separator | salt ≠ 16 bytes, stored hash ≠ computed | `ChecksumMismatch` | Catches every other class of tampering (including a tag that survives gates 3+4 but had its value mutated) |
+| 5: domain separator | salt ≠ 16 bytes, stored hash ≠ computed | `ChecksumMismatch` | Detects accidental corruption (a value mutated after the separator was computed). It is **not** authentication: the separator is an unkeyed keccak256, so anyone can recompute a valid one for arbitrary records (see `SECURITY.md`, "Integrity vs authenticity") |
 
 **Why salt-length check before domain-separator verification** ([`decode/mod.rs:175-178`](../packages/codec/src/decode/mod.rs#L175-L178)):
 the domain separator is computed over the whole record map including salt. If
