@@ -72,8 +72,8 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(vitest@5.1.2)
       viem:
-        specifier: ^2.58.8
-        version: 2.58.8(typescript@6.0.3)
+        specifier: ^2.58.10
+        version: 2.58.10(typescript@6.0.3)
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@25.9.3)(@vitest/coverage-v8@5.1.2)(vite@7.3.7(@types/node@25.9.3)(yaml@2.9.1))
@@ -1248,8 +1248,8 @@ packages:
     resolution: {integrity: sha512-Qo+uWgilfSmAhXCMav1uYFynlQO7fMFiMVZsQqZRMIXp0O7rR7qjkj+cPvBHLgBqi960QCoo/PH2/6ZtVqKvrg==}
     hasBin: true
 
-  viem@2.58.8:
-    resolution: {integrity: sha512-kQBP9j2gkL1j+eCIV3qs+cfS2NvltlNX2BcJ2C1qKlCIjP6ibqvIlZSJN8OJ+CR8j/pJpUUoG97179upObcw3g==}
+  viem@2.58.10:
+    resolution: {integrity: sha512-/jbUhu/aKTMT7E//ooGfW1UH2kcGgs42INvx1+HhsY4DHeGFiom/NU5rI/Fzl01GsMuLaMc/TflEX425AGxe4A==}
     peerDependencies:
       mppx: '>=0.17.0'
       typescript: '>=5.0.4'
@@ -2440,7 +2440,7 @@ snapshots:
 
   uuid@14.0.0: {}
 
-  viem@2.58.8(typescript@6.0.3):
+  viem@2.58.10(typescript@6.0.3):
     dependencies:
       '@noble/curves': 1.9.1
       '@noble/hashes': 1.8.0
