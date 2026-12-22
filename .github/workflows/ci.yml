@@ -15,7 +15,7 @@ jobs:
         with: { node-version: 24, cache: pnpm }
       - uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410  # v2.0.2
         with: { rustflags: "", components: "llvm-tools-preview", cache: false }
-      - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266   # v2
+      - uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926   # v2
         with: { workspaces: packages/codec }
       - run: rustup target add wasm32-unknown-unknown
       - name: Show pinned Rust toolchain
@@ -70,7 +70,7 @@ jobs:
         with: { node-version: 24, cache: pnpm }
       - uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410  # v2.0.2
         with: { rustflags: "", cache: false }
-      - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266   # v2
+      - uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926   # v2
         with: { workspaces: packages/codec }
       - run: rustup target add wasm32-unknown-unknown
       - name: Install wasm-pack 0.14.0
@@ -95,7 +95,7 @@ jobs:
         with: { node-version: 24, cache: pnpm }
       - uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410  # v2.0.2
         with: { rustflags: "", cache: false }
-      - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266   # v2
+      - uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926   # v2
         with: { workspaces: packages/codec }
       - run: rustup target add wasm32-unknown-unknown
       - name: Install wasm-pack 0.14.0
@@ -110,7 +110,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1      # v7.0.1
       - uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410  # v2.0.2
         with: { cache: false }
-      - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266   # v2
+      - uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926   # v2
         with: { workspaces: packages/codec }
       - run: cargo test --locked
         working-directory: packages/codec
@@ -121,7 +121,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1      # v7.0.1
       - uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410  # v2.0.2
         with: { rustflags: "", cache: false }
-      - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266   # v2
+      - uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926   # v2
         with: { workspaces: packages/codec }
       - run: rustup target add wasm32-unknown-unknown
       - name: Install wasm-pack 0.14.0
